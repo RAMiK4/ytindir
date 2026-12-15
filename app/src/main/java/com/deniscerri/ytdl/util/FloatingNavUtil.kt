@@ -198,64 +198,68 @@ object FloatingNavUtil {
     }
 
     /**
-     * Download card: the video's cover, heavily blurred, fills the screen behind the sheet,
-     * and the sheet itself gets rounder top corners and a slightly see-through surface.
+     * Download card (glass): the sheet in the card's own colour (#0F0F0F, white in the light theme) with
+     * rounder top corners, and its content clipped to them, so the blurred cover glowing behind the top of
+     * the card keeps the corners.
      */
-    fun styleDownloadSheet(dialog: Dialog, sheet: View?, imageUrl: String) {
+    fun styleGlassSheet(sheet: View?, content: View) {
+        val context = content.context
+        val radius = dp(context, 28).toFloat()
+        val color = androidx.core.content.ContextCompat.getColor(context, R.color.glass_sheet_bg)
         runCatching {
             sheet?.let {
                 val bg = it.background as? MaterialShapeDrawable
                 if (bg != null) {
-                    val r = dp(it.context, 32).toFloat()
                     bg.shapeAppearanceModel = bg.shapeAppearanceModel.toBuilder()
-                        .setTopLeftCorner(CornerFamily.ROUNDED, r)
-                        .setTopRightCorner(CornerFamily.ROUNDED, r)
+                        .setTopLeftCorner(CornerFamily.ROUNDED, radius)
+                        .setTopRightCorner(CornerFamily.ROUNDED, radius)
                         .build()
-                    val surface = MaterialColors.getColor(it, com.google.android.material.R.attr.colorSurfaceContainerLow)
-                    bg.fillColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(surface, 0xEB))
+                    bg.fillColor = ColorStateList.valueOf(color)
+                    bg.elevation = 0f
+                } else {
+                    it.backgroundTintList = ColorStateList.valueOf(color)
                 }
             }
         }
+        content.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                // only the top corners: the bottom one is below the view
+                outline.setRoundRect(0, 0, view.width, view.height + radius.toInt(), radius)
+            }
+        }
+        content.clipToOutline = true
+    }
 
-        if (imageUrl.isBlank()) return
+    /**
+     * Download card (glass): the video's cover, small and heavily blurred, fading in behind the top of the
+     * card; a scrim over it fades it into the card's colour.
+     */
+    fun loadGlassAmbient(image: ImageView, imageUrl: String) {
+        if (imageUrl.isBlank()) {
+            image.animate().alpha(0f).setDuration(200).start()
+            return
+        }
+        if (image.tag == imageUrl) return
+        image.tag = imageUrl
+        val context = image.context
+        val dark = !MaterialColors.isColorLight(androidx.core.content.ContextCompat.getColor(context, R.color.glass_sheet_bg))
         runCatching {
-            val container = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.container) ?: return
-            if (container.findViewWithTag<View>(BACKDROP_TAG) != null) return
-            val context = dialog.context
-
-            val image = ImageView(context).apply {
-                tag = BACKDROP_TAG
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                alpha = 0f
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            val scrim = View(context).apply {
-                setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.ytindr_backdrop_scrim))
-                alpha = 0f
-            }
-            container.addView(image, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            container.addView(scrim, 1, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
             val request = Picasso.get().load(imageUrl).resize(240, 0).onlyScaleDown()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                image.setRenderEffect(RenderEffect.createBlurEffect(70f, 70f, Shader.TileMode.CLAMP))
+                image.setRenderEffect(RenderEffect.createBlurEffect(60f, 60f, Shader.TileMode.CLAMP))
             } else {
                 request.transform(BlurTransformation(context, 25, 3))
             }
             request.into(image, object : Callback {
                 override fun onSuccess() {
-                    image.animate().alpha(1f).setDuration(260).start()
-                    scrim.animate().alpha(1f).setDuration(260).start()
+                    image.animate().alpha(if (dark) 0.9f else 0.75f).setDuration(260).start()
                 }
                 override fun onError(e: Exception?) {
-                    container.removeView(image)
-                    container.removeView(scrim)
+                    image.tag = null
                 }
             })
         }
     }
-
-    private const val BACKDROP_TAG = "ytindr_backdrop"
 
     /**
      * Creating the first WebView of the process resets the resources' configuration

@@ -6,4 +6,19 @@
     <color name="update_status_on_ok_container">#B4F1C3</color>
     <!-- YTindir: the lines above and below a choice list that scrolls -->
     <color name="ytindir_dialog_divider">#FF333333</color>
+
+    <!-- YTindir: the download card, dark glass -->
+    <color name="glass_sheet_bg">#0F0F0F</color>
+    <color name="glass_fill">#14FFFFFF</color>
+    <color name="glass_stroke">#24FFFFFF</color>
+    <color name="glass_text">#FFFFFF</color>
+    <color name="glass_text_muted">#B3FFFFFF</color>
+    <color name="glass_text_faint">#99FFFFFF</color>
+    <color name="glass_selected_bg">#FFFFFF</color>
+    <color name="glass_selected_text">#0F0F0F</color>
+    <color name="glass_sub_text">#B8FFFFFF</color>
+    <color name="glass_sub_text_selected">#333333</color>
+    <color name="glass_handle">#59FFFFFF</color>
+    <color name="glass_scrim_top">#400F0F0F</color>
+    <color name="glass_scrim_mid">#8C0F0F0F</color>
 </resources>

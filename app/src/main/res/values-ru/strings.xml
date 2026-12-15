@@ -835,4 +835,14 @@
     <string name="reset_to_defaults">Сбросить настройки</string>
     <string name="reset_to_defaults_summary">Все настройки вернутся к значениям новой установки</string>
     <string name="reset_to_defaults_confirm">Все настройки вернутся к значениям по умолчанию. Папки, ваши шаблоны имён и источники yt-dlp сохранятся. Продолжить?</string>
+    <!-- YTindir: the download card (glass) -->
+    <string name="download_card_more">Ещё</string>
+    <string name="download_card_subtitles">Субтитры</string>
+    <string name="download_card_cover">Обложка</string>
+    <string name="download_card_lyrics">Текст</string>
+    <string name="download_card_free_space">свободно %1$s</string>
+    <string name="download_card_audio_codec">аудио %1$s</string>
+    <string name="download_card_no_audio">Без звука</string>
+    <string name="download_card_title_author">Название и автор</string>
+    <string name="download_card_best">Лучшее</string>
 </resources>

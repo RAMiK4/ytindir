@@ -817,4 +817,14 @@
     <string name="reset_to_defaults">Restaurar configurações padrão</string>
     <string name="reset_to_defaults_summary">Todas as configurações voltam a como começa uma instalação nova</string>
     <string name="reset_to_defaults_confirm">Todas as configurações voltarão ao padrão. As pastas, seus modelos de nome e as fontes do yt-dlp são mantidos. Continuar?</string>
+    <!-- YTindir: the download card (glass) -->
+    <string name="download_card_more">Mais</string>
+    <string name="download_card_subtitles">Legendas</string>
+    <string name="download_card_cover">Capa</string>
+    <string name="download_card_lyrics">Letra</string>
+    <string name="download_card_free_space">%1$s livres</string>
+    <string name="download_card_audio_codec">áudio %1$s</string>
+    <string name="download_card_no_audio">Sem áudio</string>
+    <string name="download_card_title_author">Título e autor</string>
+    <string name="download_card_best">Melhor</string>
 </resources>

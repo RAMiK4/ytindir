@@ -805,4 +805,14 @@
     <string name="reset_to_defaults">Restore default settings</string>
     <string name="reset_to_defaults_summary">Every setting goes back to how a new install starts</string>
     <string name="reset_to_defaults_confirm">All settings will go back to their defaults. Folders, your own name templates and yt-dlp sources are kept. Continue?</string>
+    <!-- YTindir: the download card (glass) -->
+    <string name="download_card_more">More</string>
+    <string name="download_card_subtitles">Subtitles</string>
+    <string name="download_card_cover">Cover</string>
+    <string name="download_card_lyrics">Lyrics</string>
+    <string name="download_card_free_space">%1$s free</string>
+    <string name="download_card_audio_codec">%1$s audio</string>
+    <string name="download_card_no_audio">No audio</string>
+    <string name="download_card_title_author">Title and author</string>
+    <string name="download_card_best">Best</string>
 </resources>

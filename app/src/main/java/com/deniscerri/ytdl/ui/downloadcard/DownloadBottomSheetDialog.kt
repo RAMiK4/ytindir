@@ -15,10 +15,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.TooltipCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
@@ -54,9 +57,11 @@ import com.deniscerri.ytdl.util.FloatingNavUtil
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.elevation.SurfaceColors
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.textfield.TextInputLayout
+import com.squareup.picasso.Picasso
+import android.content.res.ColorStateList
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -85,9 +90,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var updateItem : Button
     private lateinit var view: View
     private lateinit var shimmerLoading :ShimmerFrameLayout
-    private lateinit var title : View
+    private lateinit var title : TextView
     private lateinit var shimmerLoadingSubtitle : ShimmerFrameLayout
-    private lateinit var subtitle : View
+    private lateinit var subtitle : TextView
     private lateinit var parentActivity: BaseActivity
 
 
@@ -100,6 +105,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
     // YTindir: recreated (e.g. after rotation): the quick list doesn't open by itself again
     private var restored = false
+    // YTindir: the link's data the card's header shows (the newest that arrived)
+    private var headerResult: ResultItem? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -179,13 +186,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         super.setupDialog(dialog, style)
         view = LayoutInflater.from(context).inflate(R.layout.download_bottom_sheet, null)
         dialog.setContentView(view)
-        dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
+        // YTindir: the navigation bar in the card's own colour
+        dialog.window?.navigationBarColor = ContextCompat.getColor(requireContext(), R.color.glass_sheet_bg)
         parentActivity = activity as BaseActivity
 
         dialog.setOnShowListener {
             behavior = BottomSheetBehavior.from(view.parent as View)
-            // YTindir: blurred cover behind the card
-            FloatingNavUtil.styleDownloadSheet(dialog, view.parent as? View, result.thumb)
+            // YTindir: the glass card: its own colour, rounder corners, the blurred cover behind its top
+            FloatingNavUtil.styleGlassSheet(view.parent as? View, view)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             if(resources.getBoolean(R.bool.isTablet) || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE){
@@ -210,6 +218,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         title = view.findViewById(R.id.bottom_sheet_title)
         shimmerLoadingSubtitle = view.findViewById(R.id.shimmer_loading_subtitle)
         subtitle = view.findViewById(R.id.bottom_sheet_subtitle)
+
+        // YTindir: the video's cover, title and channel at the top of the card; a tap on the title edits it
+        bindHeader(currentDownloadItem?.title?.takeIf { it.isNotBlank() } ?: result.title,
+            currentDownloadItem?.author?.takeIf { it.isNotBlank() } ?: result.author, result)
+        title.setOnClickListener { editTitleAuthor() }
 
         shimmerLoading.setOnClickListener {
             lifecycleScope.launch {
@@ -256,11 +269,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // menu, so the card opens without the quick list and its format field opens the full format list)
         val quickListOff = arguments?.getString("format_list") == "none"
         if (!restored) ViewModelProvider(requireActivity())[FormatViewModel::class.java].quickListSkipped.value = quickListOff
-        ViewModelProvider(requireActivity())[FormatViewModel::class.java].quickAutoOpen.value =
-            if (!restored && !quickListOff && currentDownloadItem == null && result.url.isYoutubeURL() &&
-                !result.url.endsWith(".txt") && sharedPreferences.getBoolean("youtube_quick_format_list", true)) {
-                if (type == DownloadType.audio || isAudioOnly) DownloadType.audio else DownloadType.video
-            } else null
+        // YTindir: the glass card shows the qualities itself (capsules), so the quick list no longer opens over it
+        ViewModelProvider(requireActivity())[FormatViewModel::class.java].quickAutoOpen.value = null
 
         val fragmentManager = parentFragmentManager
         fragmentAdapter = DownloadFragmentAdapter(
@@ -317,12 +327,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // YTindir: for normal links the command tab becomes the Image tab (gallery-dl);
             // gallery-dl has nothing for YouTube, so there it stays hidden
             if (imageTabAvailable) {
-                tabLayout.getTabAt(2)?.apply {
-                    setText(R.string.image)
-                    setIcon(R.drawable.ic_image)
-                }
+                tabLayout.getTabAt(2)?.setText(R.string.image)
             } else if (Patterns.WEB_URL.matcher(result.url).matches()) {
                 (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(2)?.visibility = View.GONE
+                // two tabs: a narrower pill
+                tabLayout.layoutParams = tabLayout.layoutParams.apply { width = (220 * resources.displayMetrics.density).toInt() }
             }
 
             //check if the item is coming from a text file
@@ -395,6 +404,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     }
                     fragmentAdapter.updateWhenSwitching(viewPager2.currentItem)
                 }
+                updateDownloadLabel()
             }
         })
 
@@ -418,9 +428,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         val shownFields = sharedPreferences.getStringSet("modify_download_card", requireContext().resources.getStringArray(R.array.modify_download_card_values).toSet())!!.toList()
 
         val scheduleBtn = view.findViewById<MaterialButton>(R.id.bottomsheet_schedule_button)
-        // YTindir: scheduling is hidden
-        scheduleBtn.visibility = View.GONE
+        // YTindir: Schedule is back next to Download on the glass card (unless it's hidden in the card's settings)
+        scheduleBtn.visibility = if (shownFields.contains("schedule")) View.VISIBLE else View.GONE
         val download = view.findViewById<Button>(R.id.bottomsheet_download_button)
+        // YTindir: the size of the chosen format on the Download button ("Download · 412 MB")
+        formatViewModel.selectedSizes.value = emptyMap()
+        lifecycleScope.launch {
+            formatViewModel.selectedSizes.collect { updateDownloadLabel() }
+        }
 
 
         scheduleBtn.setOnClickListener{
@@ -547,7 +562,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         }
 
         if (Patterns.WEB_URL.matcher(result.url).matches()){
-            link.text = result.url
+            // YTindir: a round button at the top of the card: the link in its tooltip
+            TooltipCompat.setTooltipText(link, result.url)
             link.setOnClickListener{
                 UiUtil.openLinkIntent(requireContext(), result.url)
             }
@@ -572,16 +588,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             (updateItem.parent as LinearLayout).visibility = View.GONE
         }
 
-        val incognitoBtn = view.findViewById<Button>(R.id.bottomsheet_incognito)
-        incognitoBtn.alpha = if (incognito) 1f else 0.3f
+        val incognitoBtn = view.findViewById<MaterialButton>(R.id.bottomsheet_incognito)
+        paintIncognito(incognitoBtn)
         incognitoBtn.setOnClickListener {
-            if (incognito) {
-                it.alpha = 0.3f
-            }else{
-                it.alpha = 1f
-            }
-
             incognito = !incognito
+            paintIncognito(incognitoBtn)
             fragmentAdapter.isIncognito = incognito
             val onOff = if (incognito) getString(R.string.ok) else getString(R.string.disabled)
             Snackbar.make(incognitoBtn, "${getString(R.string.incognito)}: $onOff", Snackbar.LENGTH_SHORT).show()
@@ -650,7 +661,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         (updateItem.parent as LinearLayout).visibility = View.GONE
                     }else{
                         title.visibility = View.VISIBLE
-                        subtitle.visibility = View.VISIBLE
+                        subtitle.isVisible = subtitle.text.isNotBlank()
                         shimmerLoading.visibility = View.GONE
                         shimmerLoadingSubtitle.visibility = View.GONE
                         shimmerLoading.stopShimmer()
@@ -667,7 +678,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         delay(500)
                         runCatching {
                             (fragmentAdapter.fragments[0] as DownloadAudioFragment).apply {
-                                view?.findViewById<LinearProgressIndicator>(R.id.format_loading_progress)?.apply {
+                                view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.apply {
                                     isVisible = true
                                     isClickable = true
                                     setOnClickListener {
@@ -680,7 +691,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         }
                         runCatching {
                             (fragmentAdapter.fragments[1] as DownloadVideoFragment).apply {
-                                view?.findViewById<LinearProgressIndicator>(R.id.format_loading_progress)?.apply {
+                                view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.apply {
                                     isVisible = true
                                     isClickable = true
                                     setOnClickListener {
@@ -694,7 +705,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     }else{
                         runCatching {
                             (fragmentAdapter.fragments[0] as DownloadAudioFragment).apply {
-                                view?.findViewById<LinearProgressIndicator>(R.id.format_loading_progress)?.apply {
+                                view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.apply {
                                     isVisible = false
                                     isClickable = false
                                 }
@@ -702,7 +713,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         }
                         runCatching {
                             (fragmentAdapter.fragments[1] as DownloadVideoFragment).apply {
-                                view?.findViewById<LinearProgressIndicator>(R.id.format_loading_progress)?.apply {
+                                view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.apply {
                                     isVisible = false
                                     isClickable = false
                                 }
@@ -721,9 +732,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         if (result.size == 1 && result[0] != null) {
                             val res = result[0]!!
                             fragmentAdapter.setResultItem(res)
+                            bindHeader(res.title, res.author, res)
 
                             title.visibility = View.VISIBLE
-                            subtitle.visibility = View.VISIBLE
+                            subtitle.isVisible = subtitle.text.isNotBlank()
                             shimmerLoading.visibility = View.GONE
                             shimmerLoadingSubtitle.visibility = View.GONE
                             shimmerLoading.stopShimmer()
@@ -790,14 +802,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                                 val resultItem = downloadViewModel.createResultItemFromDownload(f1.downloadItem)
                                 resultItem.formats = formats
                                 fragmentAdapter.setResultItem(resultItem)
-                                f1.view?.findViewById<LinearProgressIndicator>(R.id.format_loading_progress)?.visibility = View.GONE
+                                f1.view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.visibility = View.GONE
                             }
                             runCatching {
                                 val f1 = fragmentAdapter.fragments[1] as DownloadVideoFragment
                                 val resultItem = downloadViewModel.createResultItemFromDownload(f1.downloadItem)
                                 resultItem.formats = formats
                                 fragmentAdapter.setResultItem(resultItem)
-                                f1.view?.findViewById<LinearProgressIndicator>(R.id.format_loading_progress)?.visibility = View.GONE
+                                f1.view?.findViewById<LinearProgressIndicator>(R.id.quality_loading)?.visibility = View.GONE
                             }
                         }
 
@@ -833,6 +845,88 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         "Failed to parse JSON|Account authentication is required|403: Blocked|unable to access the Reddit API",
         RegexOption.IGNORE_CASE
     )
+
+    /**
+     * YTindir: the top of the glass card: the video's cover (with its length) and the same cover blurred
+     * behind the card, the title and "channel · site"
+     */
+    private fun bindHeader(titleText: String, author: String, res: ResultItem) {
+        headerResult = res
+        title.text = titleText.ifBlank { res.url }
+        val site = runCatching { java.net.URI(res.url).host?.removePrefix("www.")?.removePrefix("m.") }.getOrNull()
+        val meta = listOfNotNull(author.takeIf { it.isNotBlank() }, site?.takeIf { it.isNotBlank() }).joinToString(" · ")
+        subtitle.text = meta
+        subtitle.isVisible = meta.isNotBlank() && !resultViewModel.updatingData.value
+
+        val card = view.findViewById<View>(R.id.download_thumb_card)
+        val thumb = res.thumb
+        if (thumb.isBlank()) {
+            card.isVisible = false
+        } else {
+            card.isVisible = true
+            val image = view.findViewById<ImageView>(R.id.download_thumb)
+            if (image.tag != thumb) {
+                image.tag = thumb
+                Picasso.get().load(thumb).fit().centerCrop().into(image)
+            }
+            view.findViewById<TextView>(R.id.download_thumb_duration).apply {
+                val duration = res.duration.takeUnless { it.isBlank() || it == "-1" || it == "0:00" }
+                text = duration
+                isVisible = duration != null
+            }
+        }
+        FloatingNavUtil.loadGlassAmbient(view.findViewById(R.id.download_ambient), thumb)
+    }
+
+    /** YTindir: the title and author, edited in a dialog from the card's title, for every tab */
+    private fun editTitleAuthor() {
+        val item = runCatching { getDownloadItem() }.getOrNull() ?: return
+        val editView = layoutInflater.inflate(R.layout.dialog_title_author, null)
+        val titleField = editView.findViewById<TextInputLayout>(R.id.edit_title)
+        val authorField = editView.findViewById<TextInputLayout>(R.id.edit_author)
+        titleField.editText?.setText(item.title)
+        authorField.editText?.setText(item.author)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.download_card_title_author)
+            .setView(editView)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                val t = titleField.editText?.text?.toString()?.trim().orEmpty().ifBlank { item.title }
+                val a = authorField.editText?.text?.toString()?.trim().orEmpty()
+                fragmentAdapter.fragments.forEach { f -> runCatching { (f as GUISync).updateTitleAuthor(t, a) } }
+                // (a tab not opened yet takes them from the link's data)
+                headerResult?.let { it.title = t; it.author = a }
+                result.title = t
+                result.author = a
+                bindHeader(t, a, headerResult ?: result)
+            }
+            .show()
+    }
+
+    /** YTindir: incognito on: a green button */
+    private fun paintIncognito(button: MaterialButton) {
+        val context = button.context
+        val bg = if (incognito) R.color.ytindir_green else R.color.glass_fill
+        val fg = if (incognito) R.color.ytindir_dark else R.color.glass_text
+        button.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, bg))
+        button.iconTint = ColorStateList.valueOf(ContextCompat.getColor(context, fg))
+        button.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(context, if (incognito) R.color.ytindir_green else R.color.glass_stroke))
+    }
+
+    /** YTindir: "Download · 412 MB" when the size of the tab's choice is known */
+    private fun updateDownloadLabel() {
+        if (!this::viewPager2.isInitialized) return
+        val download = view.findViewById<Button>(R.id.bottomsheet_download_button) ?: return
+        val type = when (viewPager2.currentItem) {
+            0 -> DownloadType.audio
+            1 -> DownloadType.video
+            else -> null
+        }
+        val formatViewModel = ViewModelProvider(requireActivity())[FormatViewModel::class.java]
+        val size = type?.let { formatViewModel.selectedSizes.value[it] } ?: 0L
+        val label = GlassCard.sizeLabel(size)
+        download.text = if (label != null) "${getString(R.string.download)} · $label" else getString(R.string.download)
+    }
 
     private fun getDownloadItem(selectedTabPosition: Int = tabLayout.selectedTabPosition) : DownloadItem {
         return fragmentAdapter.getDownloadItem(selectedTabPosition)

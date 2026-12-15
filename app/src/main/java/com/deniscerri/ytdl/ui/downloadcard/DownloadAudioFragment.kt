@@ -76,6 +76,8 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
 
     private var disabledCutClicked: Boolean = false
     private var selectedThumbnailPrefs: Pair<Boolean, Boolean?>? = null
+    // YTindir: the card's "More" options are open (kept when the data arrives)
+    private var moreOpen = false
 
     @SuppressLint("RestrictedApi")
     override fun onCreateView(
@@ -210,6 +212,11 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                     File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
                 freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
                 if (free == "?") freeSpace.visibility = View.GONE
+                // YTindir: the folder with its free space under the options; a tap picks another folder
+                view.findViewById<TextView>(R.id.folder_line).apply {
+                    text = GlassCard.folderLine(requireContext(), downloadItem.downloadPath)
+                    setOnClickListener { saveDir.editText?.performClick() }
+                }
 
                 var formats = mutableListOf<Format>()
                 if (currentDownloadItem == null) {
@@ -249,7 +256,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                 val formatCard = view.findViewById<MaterialCardView>(R.id.format_card_constraintLayout)
                 val chosenFormat = downloadItem.format
                 val filesize = UiUtil.populateFormatCard(requireContext(), formatCard, chosenFormat, null, showSize = downloadItem.downloadSections.isEmpty())
-                formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+                onFormatChanged(filesize)
                 val listener = object : OnFormatClickListener {
                     override fun onFormatClick(formatTuple: FormatTuple) {
                         // a choice of its own: an earlier quick choice is not made again
@@ -257,7 +264,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                         formatTuple.format?.apply {
                             downloadItem.format = this
                             val filesize = UiUtil.populateFormatCard(requireContext(), formatCard, this, null, showSize = downloadItem.downloadSections.isEmpty())
-                            formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+                            onFormatChanged(filesize)
                         }
                     }
 
@@ -280,7 +287,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                         downloadItem.format = preferredFormat
                         downloadItem.allFormats = formats
                         val filesize = UiUtil.populateFormatCard(requireContext(), formatCard, preferredFormat, null, showSize = downloadItem.downloadSections.isEmpty())
-                        formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+                        onFormatChanged(filesize)
                     }
                 }
                 fun showFormatSheet() {
@@ -309,6 +316,15 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                 formatCard.setOnLongClickListener {
                     UiUtil.showFormatDetails(downloadItem.format, requireActivity())
                     true
+                }
+                // YTindir: the card shows the choices itself (capsules); the line under them opens
+                // the full format list, a long tap shows the chosen format's details
+                view.findViewById<TextView>(R.id.format_line).apply {
+                    setOnClickListener { showFormatSheet() }
+                    setOnLongClickListener {
+                        UiUtil.showFormatDetails(downloadItem.format, requireActivity())
+                        true
+                    }
                 }
 
 
@@ -353,6 +369,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                             }
                             selectedThumbnailPrefs = null
                         }
+                        refreshGlass()
                     }
                 (container!!.editText as AutoCompleteTextView?)!!.onItemClickListener = containerClickListener
 
@@ -384,15 +401,11 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                 }
                 formatViewModel.quickItemVersion.value++
 
-                // YTindir: a new YouTube download opens on the quick list
-                if (savedInstanceState?.containsKey("updated") != true && formatViewModel.quickAutoOpen.value == DownloadType.audio) {
-                    formatViewModel.quickAutoOpen.value = null
-                    formatCard.post { if (isAdded) formatCard.performClick() }
-                }
 
 
                 view.findViewById<LinearLayout>(R.id.adjust).apply {
-                    visibility = if (shownFields.contains("adjust_audio")) View.VISIBLE else View.GONE
+                    // YTindir: always: the card's round buttons open these options
+                    visibility = View.VISIBLE
                     if (isVisible){
                         UiUtil.configureAudio(
                             view,
@@ -401,15 +414,18 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                             listOf(downloadItem),
                             embedThumbClicked = {
                                 downloadItem.audioPreferences.embedThumb = it
+                                refreshToggles()
                             },
                             cropThumbClicked = {
                                 downloadItem.audioPreferences.cropThumb = it
+                                refreshToggles()
                             },
                             splitByChaptersClicked = {
                                 downloadItem.audioPreferences.splitByChapters = it
                             },
                             bitrateSet = {
                                 downloadItem.audioPreferences.bitrate = it
+                                refreshGlass()
                             },
                             filenameTemplateSet = {
                                 downloadItem.customFileNameTemplate = it
@@ -453,7 +469,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                             cutValueChanged = {
                                 downloadItem.downloadSections = it
                                 val filesize = UiUtil.populateFormatCard(requireContext(), formatCard, downloadItem.format, showSize = downloadItem.downloadSections.isEmpty())
-                                formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+                                onFormatChanged(filesize)
 
                                 if (it.isNotBlank()){
                                     downloadItem.customFileNameTemplate = downloadItem.customFileNameTemplate.applyFilenameTemplateForCuts()
@@ -480,13 +496,18 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                             },
                             lyricsClicked = { changed ->
                                 if (parentFragmentManager.findFragmentByTag("lyricsSheet") == null) {
-                                    val bottomSheet = LyricsBottomSheetDialog(downloadItem, resultItem?.urls ?: "", changed)
+                                    val bottomSheet = LyricsBottomSheetDialog(downloadItem, resultItem?.urls ?: "") {
+                                        changed()
+                                        refreshToggles()
+                                    }
                                     bottomSheet.show(parentFragmentManager, "lyricsSheet")
                                 }
                             }
                         )
                     }
                 }
+                setupToggles(view)
+                refreshGlass()
             }catch (e : Exception){
                 e.printStackTrace()
             }
@@ -517,7 +538,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
             downloadItem.format = this
             val formatCard = requireView().findViewById<MaterialCardView>(R.id.format_card_constraintLayout)
             val filesize = UiUtil.populateFormatCard(requireContext(), formatCard, downloadItem.format, listOf(), showSize = downloadItem.downloadSections.isEmpty())
-            formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+            onFormatChanged(filesize)
         }
     }
 
@@ -561,7 +582,103 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                 File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
             freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
             if (free == "?") freeSpace.visibility = View.GONE
+            view?.findViewById<TextView>(R.id.folder_line)?.text = GlassCard.folderLine(requireContext(), downloadItem.downloadPath)
 
         }
+    }
+
+    /** YTindir: the chosen format or its size changed: the free space check, the Download button's size and the card */
+    private fun onFormatChanged(filesize: Long) {
+        formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+        formatViewModel.setSelectedSize(DownloadType.audio, filesize)
+        refreshGlass()
+    }
+
+    /** YTindir: the capsules, the format line and the round buttons, as the item is now */
+    private fun refreshGlass() {
+        val view = view ?: return
+        if (!this::downloadItem.isInitialized) return
+        val context = context ?: return
+        GlassCard.renderCapsules(view.findViewById(R.id.quality_scroll), view.findViewById(R.id.quality_row), audioCapsules())
+        view.findViewById<TextView>(R.id.format_line).text =
+            GlassCard.formatLine(context, GlassCard.audioFormatParts(context, downloadItem))
+        refreshToggles()
+    }
+
+    /**
+     * YTindir: the audio choices as capsules, like the quick list: the link's Opus and M4A (AAC) as they are, an MP3
+     * made from its best audio, and the card's own choice when it is none of them (the audio settings or All formats)
+     */
+    private fun audioCapsules(): List<GlassCard.Capsule> {
+        val item = downloadItem
+        val showSize = item.downloadSections.isEmpty()
+        val real = if (QuickFormats.hasNoRealFormats(item)) listOf() else item.allFormats.toList()
+        val formatUtil = FormatUtil(requireContext())
+        val realAudio = QuickFormats.realAudioChoices(real) { formatUtil.sortAudioFormats(it, url = item.url) }
+        val (quickOpus, quickM4a, quickMp3) = QuickFormats.audioFormats()
+        val opus = realAudio.firstOrNull { it.first == "opus" }?.second ?: quickOpus.takeIf { real.isEmpty() }
+        val aac = realAudio.firstOrNull { it.first == "m4a" }?.second
+        val m4a = aac ?: quickM4a
+        val mp3Size = QuickFormats.mp3SizeEstimate(aac, item.duration)
+        val mp3 = quickMp3.copy(filesize = mp3Size ?: 0L, isFilesizeApprox = mp3Size != null)
+
+        fun sub(format: Format): String? =
+            (if (showSize) GlassCard.sizeLabel(format.filesize, format.isFilesizeApprox) else null) ?: QuickFormats.kbpsLabel(format)
+        fun pick(format: Format, container: String) {
+            formatViewModel.quickPick.value = QuickPick(DownloadType.audio, format, audioContainer = container)
+        }
+
+        val capsules = mutableListOf<GlassCard.Capsule>()
+        val shownIDs = listOfNotNull(opus?.format_id, m4a.format_id, mp3.format_id)
+        // the card's own choice first, when it is a real format none of the capsules stands for
+        val own = item.format
+        if (real.isNotEmpty() && own.format_id !in shownIDs && real.any { it.format_id == own.format_id }) {
+            val label = own.container.ifBlank { own.acodec.substringBefore(".") }.uppercase().ifBlank { getString(R.string.download_card_best) }
+            capsules.add(GlassCard.Capsule(label, sub(own), true) {})
+        }
+        opus?.let { format ->
+            capsules.add(GlassCard.Capsule("OPUS", sub(format), own.format_id == format.format_id) { pick(format, "opus") })
+        }
+        capsules.add(GlassCard.Capsule("M4A", sub(m4a) ?: if (aac == null) "AAC" else null, own.format_id == m4a.format_id) {
+            pick(m4a, "m4a")
+        })
+        capsules.add(GlassCard.Capsule("MP3", (if (showSize) GlassCard.sizeLabel(mp3.filesize, true) else null)
+            ?: "${QuickFormats.MP3_KBPS} kbps", own.format_id == mp3.format_id) {
+            pick(mp3, "mp3")
+        })
+        return capsules
+    }
+
+    /** YTindir: the round buttons: Cover, Lyrics, Bitrate and Cut click their chips, More opens the other options */
+    private fun setupToggles(view: View) {
+        GlassCard.setupToggle(view.findViewById(R.id.toggle_thumbnail), R.drawable.ic_image, R.string.download_card_cover) {
+            GlassCard.clickChip(view, R.id.thumbnail)
+        }
+        GlassCard.setupToggle(view.findViewById(R.id.toggle_lyrics), R.drawable.ic_lyrics, R.string.download_card_lyrics) {
+            GlassCard.clickChip(view, R.id.lyrics)
+        }
+        GlassCard.setupToggle(view.findViewById(R.id.toggle_bitrate), R.drawable.ic_speed, R.string.bitrate) {
+            GlassCard.clickChip(view, R.id.audio_bitrate)
+        }
+        GlassCard.setupToggle(view.findViewById(R.id.toggle_cut), R.drawable.ic_cut, R.string.cut) {
+            GlassCard.clickChip(view, R.id.cut)
+        }
+        GlassCard.setupToggle(view.findViewById(R.id.toggle_more), R.drawable.ic_more, R.string.download_card_more) {
+            moreOpen = !moreOpen
+            GlassCard.showMore(view, moreOpen, animate = true)
+        }
+        GlassCard.showMore(view, moreOpen, animate = false)
+        refreshToggles()
+    }
+
+    /** YTindir: green buttons for the options that are on; a button goes with its chip when the chip is hidden or off */
+    private fun refreshToggles() {
+        val view = view ?: return
+        if (!this::downloadItem.isInitialized) return
+        val prefs = downloadItem.audioPreferences
+        GlassCard.mirrorChip(view, R.id.toggle_thumbnail, R.id.thumbnail, prefs.embedThumb)
+        GlassCard.mirrorChip(view, R.id.toggle_lyrics, R.id.lyrics, prefs.embedLyrics || prefs.saveLrc)
+        GlassCard.mirrorChip(view, R.id.toggle_bitrate, R.id.audio_bitrate, prefs.bitrate.isNotBlank())
+        GlassCard.mirrorChip(view, R.id.toggle_cut, R.id.cut, downloadItem.downloadSections.isNotBlank())
     }
 }

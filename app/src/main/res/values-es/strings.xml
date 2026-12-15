@@ -812,4 +812,14 @@
     <string name="reset_to_defaults">Restablecer ajustes predeterminados</string>
     <string name="reset_to_defaults_summary">Todos los ajustes vuelven a como empieza una instalación nueva</string>
     <string name="reset_to_defaults_confirm">Todos los ajustes volverán a sus valores predeterminados. Se conservan las carpetas, tus plantillas de nombre y las fuentes de yt-dlp. ¿Continuar?</string>
+    <!-- YTindir: the download card (glass) -->
+    <string name="download_card_more">Más</string>
+    <string name="download_card_subtitles">Subtítulos</string>
+    <string name="download_card_cover">Portada</string>
+    <string name="download_card_lyrics">Letra</string>
+    <string name="download_card_free_space">%1$s libres</string>
+    <string name="download_card_audio_codec">audio %1$s</string>
+    <string name="download_card_no_audio">Sin audio</string>
+    <string name="download_card_title_author">Título y autor</string>
+    <string name="download_card_best">Mejor</string>
 </resources>

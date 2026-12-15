@@ -61,6 +61,13 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
     // card the format field opens the full format list, not the quick list again
     val quickListSkipped = MutableStateFlow(false)
 
+    // YTindir: the size of each tab's choice, shown on the card's Download button (0: not known)
+    val selectedSizes = MutableStateFlow<Map<DownloadType, Long>>(emptyMap())
+
+    fun setSelectedSize(type: DownloadType, size: Long) {
+        selectedSizes.value = selectedSizes.value + (type to size)
+    }
+
     // YTindir: the open groups of dubbed formats in the format list (closed when the list opens)
     val openFormatGroups = MutableStateFlow(setOf<String>())
 
