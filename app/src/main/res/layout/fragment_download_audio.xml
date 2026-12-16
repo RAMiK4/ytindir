@@ -119,7 +119,7 @@
             android:layout_marginTop="8dp"
             android:indeterminate="true"
             android:visibility="gone"
-            app:indicatorColor="@color/ytindir_green"
+            app:indicatorColor="?attr/ytindirAccent"
             app:trackColor="@color/glass_fill"
             app:trackCornerRadius="2dp"
             app:trackThickness="3dp" />

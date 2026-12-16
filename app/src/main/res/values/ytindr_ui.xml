@@ -43,11 +43,16 @@
         <item name="android:textAllCaps">false</item>
     </style>
     <!-- YTindir: ana sayfa başlığındaki logo -->
+    <!-- YTindir Modern: a flat grey search bar, no green elevation tint -->
+    <style name="YTindir.SearchBar" parent="Widget.Material3.SearchBar">
+        <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
+        <item name="elevation">0dp</item>
+    </style>
     <style name="YTindir.LogoTitle" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:textSize">25sp</item>
-        <item name="android:letterSpacing">-0.02</item>
-        <item name="fontFamily">@font/ytindr_logo</item>
-        <item name="android:fontFamily">@font/ytindr_logo</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="fontFamily">@font/oswald_semibold</item>
+        <item name="android:fontFamily">@font/oswald_semibold</item>
     </style>
     <!-- YTindir: alt menü etiketleri kapsülün içinde kalsın -->
     <style name="YTindir.NavLabel" parent="TextAppearance.Material3.LabelSmall">
@@ -177,7 +182,7 @@
     <!-- the glass card's menus: its own surface, not the theme's tinted one -->
     <style name="ThemeOverlay.YTindir.GlassPopup" parent="">
         <item name="popupMenuStyle">@style/YTindir.Glass.PopupMenu</item>
-        <item name="colorControlActivated">@color/ytindir_green</item>
+        <item name="colorControlActivated">?attr/ytindirAccent</item>
         <item name="colorControlNormal">@color/glass_text_muted</item>
         <item name="android:textColorPrimary">@color/glass_text</item>
         <item name="textAppearanceLargePopupMenu">@style/YTindir.Glass.PopupText</item>
@@ -205,7 +210,7 @@
     <style name="YTindir.Glass.Chip.Filter" parent="Widget.Material3.Chip.Filter">
         <item name="chipBackgroundColor">@color/glass_row_bg</item>
         <item name="android:textColor">@color/glass_text</item>
-        <item name="checkedIconTint">@color/ytindir_green</item>
+        <item name="checkedIconTint">?attr/ytindirAccent</item>
         <item name="rippleColor">@color/glass_stroke</item>
         <item name="chipStrokeColor">@color/glass_row_stroke</item>
         <item name="chipStrokeWidth">1dp</item>
@@ -216,13 +221,13 @@
     <style name="YTindir.Glass.Field" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="shapeAppearanceOverlay">@style/YTindir.Shape.Field</item>
         <item name="boxStrokeColor">@color/glass_field_stroke</item>
-        <item name="hintTextColor">@color/ytindir_green</item>
+        <item name="hintTextColor">?attr/ytindirAccent</item>
         <item name="endIconTint">@color/glass_text_muted</item>
     </style>
     <style name="YTindir.Glass.Field.Dense" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
         <item name="shapeAppearanceOverlay">@style/YTindir.Shape.Field</item>
         <item name="boxStrokeColor">@color/glass_field_stroke</item>
-        <item name="hintTextColor">@color/ytindir_green</item>
+        <item name="hintTextColor">?attr/ytindirAccent</item>
     </style>
     <!-- a group's name in the glass panels ("Aspect ratio") -->
     <style name="YTindir.Glass.Label" parent="">

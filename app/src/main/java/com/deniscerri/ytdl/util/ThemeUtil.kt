@@ -28,6 +28,7 @@ import com.google.android.material.color.DynamicColors
 object ThemeUtil {
 
     const val ACCENT_MODERN = "modern"
+    const val ACCENT_MODERN_RED = "modern_red"
     const val ACCENT_CLASSIC = "ytindr"
 
     /** YTindir: true with the Modern look (the default) */
@@ -123,6 +124,7 @@ object ThemeUtil {
         } else {
             activity.setTheme(R.style.Theme_YTindir)
             if (accent != ACCENT_CLASSIC) activity.theme.applyStyle(R.style.YTindir_Modern, true)
+            if (accent == ACCENT_MODERN_RED) activity.theme.applyStyle(R.style.YTindir_Modern_Red, true)
         }
 
         //high contrast theme
@@ -171,9 +173,9 @@ object ThemeUtil {
         return text
     }
 
-    /** YTindir logo font: Archivo Expanded Black, with the "i" dot and "d" lined up to the capitals. Only holds the logo letters. */
+    /** YTindir logo font: Oswald SemiBold, the narrow font of the glass card. */
     fun getDisplayTypeface(context: Context): Typeface? =
-        runCatching { ResourcesCompat.getFont(context, R.font.ytindr_logo) }.getOrNull()
+        runCatching { ResourcesCompat.getFont(context, R.font.oswald_semibold) }.getOrNull()
 
     private class DisplayTypefaceSpan(private val typeface: Typeface) : MetricAffectingSpan() {
         override fun updateDrawState(tp: TextPaint) { tp.typeface = typeface }

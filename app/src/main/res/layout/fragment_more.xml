@@ -41,7 +41,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/app_name"
                     android:textColor="?attr/colorOnSurface"
-                    android:textSize="24sp" />
+                    android:textSize="32sp" />
 
                 <TextView
                     android:id="@+id/app_version"

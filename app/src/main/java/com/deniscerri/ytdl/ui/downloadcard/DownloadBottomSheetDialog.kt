@@ -918,10 +918,27 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     override fun onDismiss(dialog: DialogInterface) {
+        removeTabPages()
         lifecycleScope.launch {
             resultViewModel.cancelUpdateItemData()
             resultViewModel.cancelUpdateFormatsItemData()
             super.onDismiss(dialog)
+        }
+    }
+
+    /**
+     * YTindir: the tab pages live in the activity's fragment manager (the adapter is given it), so they are
+     * taken out with the card; left there, an earlier card's pages kept answering the shared format choices
+     * (a capsule tap could go to them instead of this card, and Download showed their size)
+     */
+    private fun removeTabPages() {
+        runCatching {
+            if (!this::fragmentAdapter.isInitialized) return
+            val fm = parentFragmentManager
+            if (fm.isStateSaved) return
+            val pages = fragmentAdapter.fragments.filter { it.isAdded && it.parentFragmentManager === fm }
+            if (pages.isEmpty()) return
+            fm.beginTransaction().apply { pages.forEach { remove(it) } }.commitAllowingStateLoss()
         }
     }
 

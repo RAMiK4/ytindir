@@ -179,7 +179,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:thumbRadius="0dp"
-                app:trackColorActive="@color/ytindir_green"
+                app:trackColorActive="?attr/ytindirAccent"
                 app:trackColorInactive="@color/glass_fill"
                 app:trackHeight="20dp"
                 app:values="@array/initial_slider_values" />

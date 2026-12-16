@@ -126,8 +126,13 @@ object GlassCard {
     /** a size as the card shows it ("412 MB"), null when it is not known */
     fun sizeLabel(bytes: Long): String? {
         if (bytes <= 10L) return null
-        val readable = FileUtil.convertFileSize(bytes)
-        return readable.takeUnless { it == "?" }
+        val readable = FileUtil.convertFileSize(bytes).takeUnless { it == "?" } ?: return null
+        // no decimals from 100 up ("265 MB", not "264.6 MB"): shorter on the capsules and the Download button
+        val m = Regex("""^(\d+)[.,](\d+)(\s*\S+)$""").find(readable) ?: return readable
+        val whole = m.groupValues[1].toLongOrNull() ?: return readable
+        if (whole < 100) return readable
+        val value = "${m.groupValues[1]}.${m.groupValues[2]}".toDoubleOrNull() ?: return readable
+        return "${Math.round(value)}${m.groupValues[3]}"
     }
 
     /** the frame rate of a real video format ("60"), null when not known */

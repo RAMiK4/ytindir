@@ -118,6 +118,7 @@ class FormatSelectionBottomSheetDialog(
         genericAudioFormats = formatUtil.getGenericAudioFormats(resources)
         genericVideoFormats = formatUtil.getGenericVideoFormats(resources)
 
+        var preselected = false
         adapter =
             FormatAdapter(
                 this,
@@ -138,6 +139,19 @@ class FormatSelectionBottomSheetDialog(
                     this@FormatSelectionBottomSheetDialog.dismiss()
                 }
                 adapter.setCanMultiSelectAudio(formatViewModel.canMultiSelectAudio.value)
+                // YTindir: the card's choice is chosen in the list too (the video and its audio, or the audio)
+                if (!preselected) {
+                    preselected = true
+                    formatViewModel.selectedItems.value.singleOrNull()?.let { item ->
+                        adapter.selectedVideoFormat = item.format
+                        adapter.selectedAudioFormats.clear()
+                        if (item.type == DownloadType.video && !item.videoPreferences.removeAudio) {
+                            adapter.selectedAudioFormats.addAll(
+                                item.allFormats.filter { f -> item.videoPreferences.audioFormatIDs.contains(f.format_id) }
+                            )
+                        }
+                    }
+                }
                 formats = it
                 adapter.submitList(it.toMutableList())
                 shimmers.visibility = View.GONE

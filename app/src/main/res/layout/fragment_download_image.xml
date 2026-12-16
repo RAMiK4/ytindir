@@ -75,7 +75,7 @@
                     android:layout_marginEnd="12dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_image"
-                    app:tint="@color/ytindir_green" />
+                    app:tint="?attr/ytindirAccent" />
 
                 <TextView
                     android:id="@+id/image_info"

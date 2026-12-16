@@ -3,7 +3,7 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="true">
         <shape android:shape="oval">
-            <stroke android:width="6dp" android:color="@color/ytindir_green"/>
+            <stroke android:width="6dp" android:color="?attr/ytindirAccent"/>
             <size android:width="20dp" android:height="20dp"/>
         </shape>
     </item>

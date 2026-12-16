@@ -92,7 +92,9 @@ class FormatAdapter(onItemClickListener: OnItemClickListener, activity: Activity
         val card = holder.item ?: return
         //card.popup()
         GlassCard.bindFormatRow(card, item)
-        card.isChecked = selectedVideoFormat == item || selectedAudioFormats.any { it == item }
+        // (by id: the list's formats are copies of the card's)
+        card.isChecked = selectedVideoFormat?.format_id == item.format_id ||
+            selectedAudioFormats.any { it.format_id == item.format_id }
 
         card.setOnClickListener {
             if (!canMultiSelectAudio) {
@@ -107,7 +109,7 @@ class FormatAdapter(onItemClickListener: OnItemClickListener, activity: Activity
                     }
                 }else {
                     if (card.isChecked) {
-                        selectedAudioFormats.remove(item)
+                        selectedAudioFormats.removeAll { it.format_id == item.format_id }
                     }else {
                         // YTindir: one audio track per language: another one of the same language replaces it
                         // (several are only for different languages, e.g. the original and a dub)
