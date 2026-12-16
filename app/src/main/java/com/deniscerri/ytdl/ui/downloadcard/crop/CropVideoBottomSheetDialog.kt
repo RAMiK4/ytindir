@@ -198,12 +198,17 @@ class CropVideoBottomSheetDialog(
             }
         }
 
+        // YTindir: Reset puts the frame back: the chosen ratio's largest frame in the centre, or the whole
+        // video with a free ratio (the trash button above clears the crop)
         resetBtn.setOnClickListener {
-            listener?.onClearCrop()
-            player.stop()
-            dismiss()
+            if (videoWidth <= 0 || videoHeight <= 0) return@setOnClickListener
+            if (cropOverlay.aspectRatio != null) {
+                reshapeToRatio()
+            } else {
+                refreshTextInputs(0, 0, videoWidth, videoHeight)
+                applyVideoCoordsToOverlay(0, 0, videoWidth, videoHeight)
+            }
         }
-        resetBtn.isEnabled = item.videoPreferences.cropValues.isNotBlank()
 
         val formatReference = item.allFormats.sortedByDescending { it.height }.firstOrNull {
             (it.height ?: 0) > 0 && (it.width ?: 0) > 0
@@ -221,7 +226,6 @@ class CropVideoBottomSheetDialog(
         okBtn.setOnClickListener {
             readTextFieldsToVideoCoords()?.let { (x, y, w, h) ->
                 listener?.onChangeCrop(x, y, w, h, videoWidth, videoHeight)
-                resetBtn.isEnabled = true
             }
             player.stop()
             dismiss()
@@ -342,46 +346,23 @@ class CropVideoBottomSheetDialog(
         loadSavedCrop()
     }
 
+    /**
+     * YTindir: the ratio's largest frame on the whole video, in its centre (not inside the frame there was:
+     * 4:3 after 1:1 takes the video's full height again)
+     */
     private fun reshapeToRatio() {
         if (videoWidth <= 0 || videoHeight <= 0) return
         val ar = cropOverlay.aspectRatio ?: return
-        val sx = scaleX()
-        val sy = scaleY()
-        if (sx <= 0 || sy <= 0) return
-
-        val vx = (cropOverlay.cropLeftValue / sx).roundToInt()
-        val vy = (cropOverlay.cropTopValue / sy).roundToInt()
-        val vw = ((cropOverlay.cropRightValue - cropOverlay.cropLeftValue) / sx).roundToInt()
-        val vh = ((cropOverlay.cropBottomValue - cropOverlay.cropTopValue) / sy).roundToInt()
-
-        val cx = vx + vw / 2
-        val cy = vy + vh / 2
-
-        // 2. Calculate the largest possible rectangle that fits the Aspect Ratio
-        // inside the actual video dimensions
-        var finalW: Int
-        var finalH: Int
-
+        val finalW: Int
+        val finalH: Int
         if (videoWidth.toFloat() / videoHeight > ar) {
-            // Video is wider than the desired aspect ratio: Constrain by Height
             finalH = videoHeight
-            finalW = (finalH * ar).roundToInt()
+            finalW = (finalH * ar).roundToInt().coerceIn(1, videoWidth)
         } else {
-            // Video is taller than the desired aspect ratio: Constrain by Width
             finalW = videoWidth
-            finalH = (finalW / ar).roundToInt()
+            finalH = (finalW / ar).roundToInt().coerceIn(1, videoHeight)
         }
-
-        val scaleFactor = minOf(vw.toFloat() / finalW, vh.toFloat() / finalH).coerceAtMost(1.0f)
-        finalW = (finalW * scaleFactor).roundToInt().coerceAtLeast(1)
-        finalH = (finalH * scaleFactor).roundToInt().coerceAtLeast(1)
-        val maxPossibleX = (videoWidth - finalW).coerceAtLeast(0)
-        val maxPossibleY = (videoHeight - finalH).coerceAtLeast(0)
-
-        val newX = (cx - finalW / 2).coerceIn(0, maxPossibleX)
-        val newY = (cy - finalH / 2).coerceIn(0, maxPossibleY)
-
-        applyVideoCoordsToOverlay(newX, newY, finalW, finalH)
+        applyVideoCoordsToOverlay((videoWidth - finalW) / 2, (videoHeight - finalH) / 2, finalW, finalH)
     }
 
     private fun validateCropInputs(): Boolean {

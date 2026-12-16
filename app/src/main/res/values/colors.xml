@@ -509,4 +509,5 @@
     <color name="glass_scrim_top">#4DFFFFFF</color>
     <color name="glass_scrim_mid">#A6FFFFFF</color>
     <color name="glass_popup_bg">#FFFFFF</color>
+    <color name="glass_search_fill">#F3F3F3</color>
 </resources>

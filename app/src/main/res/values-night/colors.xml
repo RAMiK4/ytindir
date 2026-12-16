@@ -22,4 +22,5 @@
     <color name="glass_scrim_top">#330F0F0F</color>
     <color name="glass_scrim_mid">#730F0F0F</color>
     <color name="glass_popup_bg">#1F1F1F</color>
+    <color name="glass_search_fill">#1A1A1A</color>
 </resources>

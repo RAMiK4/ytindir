@@ -299,7 +299,21 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                 fun showFormatSheet() {
                     if (parentFragmentManager.findFragmentByTag("formatSheet") == null){
                         formatViewModel.setItem(downloadItem, !nonSpecific)
-                        val bottomSheet = FormatSelectionBottomSheetDialog(listener)
+                        // YTindir: a format from the full list also sets its file type (Opus → OPUS, AAC → M4A,
+                        // anything else the default), so the card's capsules follow the choice
+                        val sheetListener = object : OnFormatClickListener by listener {
+                            override fun onFormatClick(formatTuple: FormatTuple) {
+                                val format = formatTuple.format ?: return listener.onFormatClick(formatTuple)
+                                val codec = format.acodec.lowercase()
+                                val type = when {
+                                    codec.startsWith("opus") -> "opus"
+                                    codec.startsWith("mp4a") || codec.startsWith("aac") || format.container.equals("m4a", true) -> "m4a"
+                                    else -> getString(R.string.defaultValue)
+                                }
+                                formatViewModel.quickPick.value = QuickPick(DownloadType.audio, format, audioContainer = type)
+                            }
+                        }
+                        val bottomSheet = FormatSelectionBottomSheetDialog(sheetListener)
                         bottomSheet.show(parentFragmentManager, "formatSheet")
                     }
                 }

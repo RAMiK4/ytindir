@@ -177,6 +177,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         //initViews
         searchBar = view.findViewById(R.id.search_bar)
+        searchBar?.let { ThemeUtil.styleSearchBar(it) }
         searchView = view.findViewById(R.id.search_view)
         appBarLayout = view.findViewById(R.id.home_appbarlayout)
         materialToolbar = view.findViewById(R.id.home_toolbar)

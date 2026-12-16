@@ -161,27 +161,48 @@ object ThemeUtil {
 
     /**
      * YTindir: the logo, "YTindir" drawn by [LogoSpan]: the icon's mark (when [withMark]: not next to the app icon
-     * itself), "YT" with the icon's gradient in the accent and "indir" in the text colour
+     * itself), "YT" in the accent and "indir" in the text colour
      */
     fun getStyledAppName(context: Context, withMark: Boolean = true): Spanned {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val accent = prefs.getString("theme_accent", ACCENT_MODERN)
         val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val (start, end) = when {
+        // one colour, the accent (the glow is the same colour)
+        val color = when {
             accent == "Default" && DynamicColors.isDynamicColorAvailable() ->
-                getThemeColor(context, androidx.appcompat.R.attr.colorPrimary) to
-                    getThemeColor(context, com.google.android.material.R.attr.colorTertiary)
-            accent == ACCENT_MODERN_RED -> if (night) 0xFFFF0040.toInt() to 0xFFFF7A45.toInt()
-                else 0xFFE6003A.toInt() to 0xFFFF5A1F.toInt()
-            else -> if (night) 0xFF00E686.toInt() to 0xFF19C6FF.toInt()
-                else 0xFF00A862.toInt() to 0xFF0095C8.toInt()
+                getThemeColor(context, androidx.appcompat.R.attr.colorPrimary)
+            accent == ACCENT_MODERN_RED -> if (night) 0xFFFF0040.toInt() else 0xFFE6003A.toInt()
+            else -> if (night) 0xFF00E686.toInt() else 0xFF00A862.toInt()
         }
+        val (start, end) = color to color
         val regular = runCatching { ResourcesCompat.getFont(context, R.font.oswald_regular) }.getOrNull()
         val text = SpannableStringBuilder("YTindir")
         text.setSpan(LogoSpan(getDisplayTypeface(context), regular, start, end, glow = night, withMark = withMark),
             0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return text
+    }
+
+    /**
+     * YTindir Modern: the search bar as a glass pill: a fine light edge on a dark grey fill and the search icon in
+     * the accent. The SearchBar has no stroke attribute, so its own background shape is given one.
+     */
+    fun styleSearchBar(bar: com.google.android.material.search.SearchBar) {
+        val context = bar.context
+        if (!isModern(context)) return
+        runCatching {
+            val background = bar.background
+            val shape = (background as? android.graphics.drawable.RippleDrawable)
+                ?.takeIf { it.numberOfLayers > 0 }?.getDrawable(0) as? com.google.android.material.shape.MaterialShapeDrawable
+                ?: background as? com.google.android.material.shape.MaterialShapeDrawable
+                ?: return
+            shape.strokeWidth = context.resources.displayMetrics.density
+            shape.strokeColor = android.content.res.ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(context, R.color.glass_stroke))
+            shape.fillColor = android.content.res.ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(context, R.color.glass_search_fill))
+            bar.navigationIcon?.mutate()?.setTint(getThemeColor(context, R.attr.ytindirAccent))
+        }
     }
 
     /** YTindir logo font: Oswald SemiBold, the narrow font of the glass card. */

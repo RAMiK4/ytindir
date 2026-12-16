@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 
 /**
  * YTindir: the logo drawn over the text "YTindir": the app icon's mark (the V arrow over its bar) when [withMark],
- * then "YT" in Oswald SemiBold with the icon's gradient (and a soft glow in the dark theme), and "indir" in
+ * then "YT" in Oswald SemiBold in the accent (with a soft glow of it in the dark theme), and "indir" in
  * Oswald Regular in the text's own colour. The size is the text's size, so the same span fits a toolbar and a header.
  */
 class LogoSpan(
