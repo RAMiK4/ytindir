@@ -286,4 +286,33 @@
         <item name="colorSurfaceDim">@color/ytindr_light_surfaceDim</item>
         <item name="colorSurfaceBright">@color/ytindr_light_surfaceBright</item>
     </style>
+
+    <!-- YTindir: the Modern look (default): the glass card's colours everywhere: pure white and #0F0F0F,
+         neutral greys instead of green tinted surfaces, green only where something is chosen or acts -->
+    <style name="YTindir.Modern" parent="">
+        <item name="preferenceTheme">@style/PreferenceTheme.Modern</item>
+        <item name="colorPrimaryContainer">#E6FBF1</item>
+        <item name="colorOnPrimaryContainer">#0F0F0F</item>
+        <item name="colorSecondary">#555555</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#EDEDED</item>
+        <item name="colorOnSecondaryContainer">#0F0F0F</item>
+        <item name="colorTertiaryContainer">#EDEDED</item>
+        <item name="colorOnTertiaryContainer">#0F0F0F</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#0F0F0F</item>
+        <item name="colorOnBackground">#0F0F0F</item>
+        <item name="colorSurfaceVariant">#EDEDED</item>
+        <item name="colorOnSurfaceVariant">#333333</item>
+        <item name="colorOutline">#8A8A8A</item>
+        <item name="colorOutlineVariant">#E0E0E0</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#F7F7F7</item>
+        <item name="colorSurfaceContainer">#F3F3F3</item>
+        <item name="colorSurfaceContainerHigh">#F0F0F0</item>
+        <item name="colorSurfaceContainerHighest">#EAEAEA</item>
+        <item name="colorSurfaceDim">#E0E0E0</item>
+        <item name="colorSurfaceBright">#FFFFFF</item>
+    </style>
 </resources>

@@ -784,6 +784,7 @@
     <string name="powered_by">Con la tecnología de</string>
     <string name="discard_card_title">¿Cerrar la tarjeta de descarga?</string>
     <string name="discard_card_message">Se perderán los cortes y el recorte que configuraste aquí.</string>
+    <string name="discard_card_message_nothing">Todavía no se ha descargado nada.</string>
     <string name="discard_card_close">Cerrar</string>
     <string name="discard_card_keep">Seguir editando</string>
     <string name="quick_hint_data_saver">Ahorro de datos</string>
@@ -826,6 +827,8 @@
     <string name="download_card_commands">Comandos</string>
     <string name="download_card_incognito">Incógnito</string>
     <string name="download_card_videos">Vídeos</string>
+    <string name="accent_modern">Moderno</string>
+    <string name="accent_classic">Clásico</string>
     <string name="download_card_container_locked">Recortar y el modo de compatibilidad fijan el tipo de archivo</string>
     <string name="download_card_no_space">No hay espacio suficiente · %1$s libres</string>
 </resources>

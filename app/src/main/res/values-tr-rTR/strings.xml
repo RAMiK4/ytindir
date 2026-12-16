@@ -792,6 +792,7 @@
     <string name="name_sample_title">Video başlığı</string>
     <string name="discard_card_title">İndirme paneli kapatılsın mı?</string>
     <string name="discard_card_message">Burada ayarladığın kesimler ve kırpma kaybolacak.</string>
+    <string name="discard_card_message_nothing">Henüz bir şey indirilmedi.</string>
     <string name="discard_card_close">Kapat</string>
     <string name="discard_card_keep">Düzenlemeye devam et</string>
     <string name="audio_from_video_quality">Yalnızca video sunan sitelerden ses indirmesi</string>
@@ -834,6 +835,8 @@
     <string name="download_card_commands">Komutlar</string>
     <string name="download_card_incognito">Gizli</string>
     <string name="download_card_videos">Videolar</string>
+    <string name="accent_modern">Modern</string>
+    <string name="accent_classic">Klasik</string>
     <string name="download_card_container_locked">Kırpma ve uyumluluk modu dosya türünü sabit tutar</string>
     <string name="download_card_no_space">Yer yetmiyor · %1$s boş</string>
 </resources>

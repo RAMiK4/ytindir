@@ -149,8 +149,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
      */
     private inner class GuardedDialog : BottomSheetDialog(requireContext(), theme) {
         private var asking = false
+        // YTindir: a back gesture, a swipe down or a tap outside always asks first: the card is easy to
+        // lose by accident (the cuts and crop are named when there are some)
         override fun cancel() {
-            if (!hasUnsavedChanges()) {
+            if (!this@DownloadBottomSheetDialog::fragmentAdapter.isInitialized) {
                 super.cancel()
                 return
             }
@@ -160,7 +162,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             asking = true
             MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.discard_card_title)
-                .setMessage(R.string.discard_card_message)
+                .setMessage(if (hasUnsavedChanges()) R.string.discard_card_message else R.string.discard_card_message_nothing)
                 .setPositiveButton(R.string.discard_card_close) { _, _ -> closeAnyway() }
                 .setNegativeButton(R.string.discard_card_keep, null)
                 .setOnDismissListener { asking = false }

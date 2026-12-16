@@ -513,6 +513,7 @@ object GlassCard {
         val badge: String?
         val title: String
         val detail = mutableListOf<String>()
+        var highlight: String? = null
         val container = format.container.takeUnless { it.isBlank() || it.equals("Default", true) }?.uppercase()
         when {
             generic -> {
@@ -549,17 +550,14 @@ object GlassCard {
             else -> {
                 quality = audioCodecName(format.acodec)?.uppercase() ?: container ?: format.format_id
                 badge = QuickFormats.kbps(format)?.let { "${it}K" }
-                // the codec and bitrate on top, as for the videos; the language (from the note) below
-                val note = QuickFormats.audioNoteLabel(format.format_note)
-                    .replace(Regex("(?i)audio only,?\\s*"), "")
-                    .replace(Regex("(?i)\\s*\\(default\\)"), "")
-                    .replace(Regex("(?i),?\\s*\\bhigh\\b"), "")
-                    .trim().trim(',').trim()
+                // the codec and bitrate on top, as for the videos; the language (from the note) below, in
+                // the text's own colour ("English original", "Italian")
+                val note = languageNote(format.format_note)
                 title = listOfNotNull(audioCodecName(format.acodec), bitrateLabel(format)).joinToString(" · ")
                     .ifBlank { note }
                 container?.let { detail.add(it) }
                 sampleRateLabel(format)?.let { detail.add(it) }
-                if (note.isNotBlank() && note != title) detail.add(note)
+                if (note.isNotBlank() && note != title) { detail.add(note); highlight = note }
                 else format.lang?.takeIf { it.isNotBlank() }?.let { detail.add(it) }
                 detail.add("id ${format.format_id}")
             }
@@ -574,12 +572,41 @@ object GlassCard {
             isVisible = title.isNotBlank()
         }
         row.findViewById<TextView>(R.id.row_detail).apply {
-            text = detail.joinToString(" · ")
+            val joined = SpannableStringBuilder(detail.joinToString(" · "))
+            highlight?.let { h ->
+                val at = joined.indexOf(h)
+                if (at >= 0) {
+                    joined.setSpan(ForegroundColorSpan(ContextCompat.getColor(context, R.color.glass_text)), at, at + h.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    joined.setSpan(StyleSpan(Typeface.BOLD), at, at + h.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+            text = joined
             isVisible = detail.isNotEmpty()
         }
         row.findViewById<TextView>(R.id.row_size).text = sizeLabel(format.filesize) ?: if (generic) "" else "?"
         row.contentDescription = listOf(quality, badge, title, detail.joinToString(", "), sizeLabel(format.filesize))
             .filter { !it.isNullOrBlank() }.joinToString(", ")
+    }
+
+    /**
+     * The language part of an audio format's note ("ENGLISH ORIGINAL (DEFAULT), MEDIUM AUDIO" from yt-dlp):
+     * "English Original", without the quality words, "audio" and "(default)"; blank when nothing is left
+     */
+    fun languageNote(formatNote: String): String {
+        val cleaned = QuickFormats.audioNoteLabel(formatNote)
+            .replace(Regex("(?i)audio only,?\\s*"), "")
+            .replace(Regex("(?i)\\s*\\(default\\)"), "")
+            .replace(Regex("(?i),?\\s*\\b(high|medium|low|ultralow)\\b"), "")
+            .replace(Regex("(?i)\\baudio\\b"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim().trim(',').trim()
+        if (cleaned.isBlank()) return ""
+        // the words as words, a country code ("(US)") as it is
+        return cleaned.split(" ").joinToString(" ") { w ->
+            if (w.matches(Regex("\\(?[A-Z]{2,3}\\)?,?"))) w
+            else w.lowercase().replaceFirstChar { it.titlecase() }
+        }
     }
 
     /**

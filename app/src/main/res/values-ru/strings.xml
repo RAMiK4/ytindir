@@ -805,6 +805,7 @@
     <string name="name_sample_title">Название видео</string>
     <string name="discard_card_title">Закрыть окно загрузки?</string>
     <string name="discard_card_message">Заданные здесь фрагменты и кадрирование будут потеряны.</string>
+    <string name="discard_card_message_nothing">Пока ничего не скачано.</string>
     <string name="discard_card_close">Закрыть</string>
     <string name="discard_card_keep">Продолжить</string>
     <string name="audio_from_video_quality">Скачивание аудио с сайтов только с видео</string>
@@ -849,6 +850,8 @@
     <string name="download_card_commands">Команды</string>
     <string name="download_card_incognito">Инкогнито</string>
     <string name="download_card_videos">Видео</string>
+    <string name="accent_modern">Современная</string>
+    <string name="accent_classic">Классическая</string>
     <string name="download_card_container_locked">Обрезка и режим совместимости фиксируют тип файла</string>
     <string name="download_card_no_space">Недостаточно места · свободно %1$s</string>
 </resources>

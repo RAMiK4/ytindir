@@ -27,6 +27,15 @@ import com.google.android.material.color.DynamicColors
 
 object ThemeUtil {
 
+    const val ACCENT_MODERN = "modern"
+    const val ACCENT_CLASSIC = "ytindr"
+
+    /** YTindir: true with the Modern look (the default) */
+    fun isModern(context: Context): Boolean {
+        val accent = PreferenceManager.getDefaultSharedPreferences(context).getString("theme_accent", ACCENT_MODERN)
+        return accent != ACCENT_CLASSIC && !(accent == "Default" && DynamicColors.isDynamicColorAvailable())
+    }
+
     private val activities = mutableListOf<Activity>()
 
     fun init(app: Application) {
@@ -103,14 +112,17 @@ object ThemeUtil {
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(activity)
 
         //update accent
-        // YTindir: only our own tone and Material You. Old accent values fall back to our tone.
-        if (sharedPreferences.getString("theme_accent", "ytindr") == "Default" && DynamicColors.isDynamicColorAvailable()) {
+        // YTindir: Modern (the default: the glass card's neutral colours), Classic (the green tinted YTindir
+        // tone) and Material You. Old accent values fall back to Modern.
+        val accent = sharedPreferences.getString("theme_accent", ACCENT_MODERN)
+        if (accent == "Default" && DynamicColors.isDynamicColorAvailable()) {
             DynamicColors.applyToActivityIfAvailable(activity)
             activity.setTheme(R.style.BaseTheme)
             // YTindir: keep the cards and dialogs only a shade off the background
             activity.theme.applyStyle(R.style.YTindir_DynamicSurfaces, true)
         } else {
             activity.setTheme(R.style.Theme_YTindir)
+            if (accent != ACCENT_CLASSIC) activity.theme.applyStyle(R.style.YTindir_Modern, true)
         }
 
         //high contrast theme

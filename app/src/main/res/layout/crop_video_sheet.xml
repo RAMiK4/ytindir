@@ -201,6 +201,8 @@
                     android:id="@+id/ratio_chip_group"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="6dp"
+                    app:singleLine="true"
                     app:singleSelection="true"
                     app:selectionRequired="true">
 
@@ -230,6 +232,27 @@
                         style="@style/YTindir.Glass.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:text="3:4"
+                        android:id="@+id/chip_34"/>
+
+                    <com.google.android.material.chip.Chip
+                        style="@style/YTindir.Glass.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="5:4"
+                        android:id="@+id/chip_54"/>
+
+                    <com.google.android.material.chip.Chip
+                        style="@style/YTindir.Glass.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="4:5"
+                        android:id="@+id/chip_45"/>
+
+                    <com.google.android.material.chip.Chip
+                        style="@style/YTindir.Glass.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:text="16:9"
                         android:id="@+id/chip_169"/>
 
@@ -239,6 +262,13 @@
                         android:layout_height="wrap_content"
                         android:text="9:16"
                         android:id="@+id/chip_916"/>
+
+                    <com.google.android.material.chip.Chip
+                        style="@style/YTindir.Glass.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="21:9"
+                        android:id="@+id/chip_219"/>
 
                 </com.google.android.material.chip.ChipGroup>
 
@@ -257,17 +287,17 @@
                     android:text="@string/dimensions"
                     android:textAppearance="@style/YTindir.Glass.Label" />
 
-                <GridLayout
+                <!-- the offsets: set by moving the frame on the video, not typed -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:columnCount="2"
-                    android:alignmentMode="alignMargins">
+                    android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/crop_x_input"
                         android:layout_width="0dp"
-                        android:layout_columnWeight="1"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:layout_marginEnd="4dp"
                         style="@style/YTindir.Glass.Field.Dense"
                         android:hint="@string/x_offset">
@@ -281,7 +311,8 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/crop_y_input"
                         android:layout_width="0dp"
-                        android:layout_columnWeight="1"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:layout_marginStart="4dp"
                         style="@style/YTindir.Glass.Field.Dense"
                         android:hint="@string/y_offset">
@@ -292,10 +323,19 @@
                             android:inputType="number" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/crop_width_input"
                         android:layout_width="0dp"
-                        android:layout_columnWeight="1"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:layout_marginEnd="4dp"
                         style="@style/YTindir.Glass.Field.Dense"
                         android:hint="@string/width">
@@ -309,7 +349,8 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/crop_height_input"
                         android:layout_width="0dp"
-                        android:layout_columnWeight="1"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:layout_marginStart="4dp"
                         style="@style/YTindir.Glass.Field.Dense"
                         android:hint="@string/height">
@@ -319,7 +360,8 @@
                             android:layout_height="wrap_content"
                             android:inputType="number" />
                     </com.google.android.material.textfield.TextInputLayout>
-                </GridLayout>
+
+                </LinearLayout>
 
             </LinearLayout>
 

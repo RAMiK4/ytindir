@@ -87,8 +87,8 @@ class FormatSelectionBottomSheetDialog(
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         formatViewModel = ViewModelProvider(requireActivity())[FormatViewModel::class.java]
-        // YTindir: the dubbed formats' groups start closed
-        formatViewModel.openFormatGroups.value = setOf()
+        // YTindir: the dubbed formats' groups start open
+        formatViewModel.closedFormatGroups.value = setOf()
         formatUtil = FormatUtil(requireContext())
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
         downloadViewModel = ViewModelProvider(this)[DownloadViewModel::class.java]

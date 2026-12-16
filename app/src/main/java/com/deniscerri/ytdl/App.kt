@@ -159,6 +159,15 @@ class App : Application() {
                 .apply()
         }
 
+        // YTindir: the Modern look is the default: the old default (the YTindir tone, now Classic) becomes
+        // Modern once; Classic stays a choice
+        if (!sp.getBoolean("modern_theme_v1", false)) {
+            sp.edit().apply {
+                if (sp.getString("theme_accent", "ytindr") == "ytindr") putString("theme_accent", "modern")
+                putBoolean("modern_theme_v1", true)
+            }.apply()
+        }
+
         // YTindir: ALAC and Vorbis are no longer audio format choices: a saved one becomes MP3, once
         if (!sp.getBoolean("audio_format_trim_v1", false)) {
             sp.edit().apply {

@@ -201,7 +201,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/all"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/YTindir.Glass.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:gravity="center"
@@ -241,7 +241,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/sort_relevance"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/YTindir.Glass.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
@@ -250,7 +250,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/sort_newest"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/YTindir.Glass.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:tag="newest"
@@ -258,7 +258,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/sort_views"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/YTindir.Glass.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:tag="views"
@@ -266,7 +266,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/sort_oldest"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/YTindir.Glass.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:tag="oldest"

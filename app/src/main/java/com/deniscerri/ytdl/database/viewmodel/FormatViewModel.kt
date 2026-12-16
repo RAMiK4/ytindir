@@ -80,11 +80,11 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
     // YTindir: incognito for the open download card (a round button in both tabs' option rows)
     val cardIncognito = MutableStateFlow(false)
 
-    // YTindir: the open groups of dubbed formats in the format list (closed when the list opens)
-    val openFormatGroups = MutableStateFlow(setOf<String>())
+    // YTindir: the groups of dubbed formats the user closed in the format list (all open when it opens)
+    val closedFormatGroups = MutableStateFlow(setOf<String>())
 
     fun toggleFormatGroup(group: String) {
-        openFormatGroups.value = openFormatGroups.value.let { if (group in it) it - group else it + group }
+        closedFormatGroups.value = closedFormatGroups.value.let { if (group in it) it - group else it + group }
     }
 
     private val _noFreeSpace = MutableSharedFlow<String?>()
@@ -92,7 +92,7 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
 
     init {
         downloadRepository = DownloadRepository(DBManager.getInstance(application).downloadDao)
-        formats = combine(listOf(selectedItemsSharedFlow, filterBy, openFormatGroups)) { f ->
+        formats = combine(listOf(selectedItemsSharedFlow, filterBy, closedFormatGroups)) { f ->
             val items = selectedItems.value
 
             if (items.isEmpty()) {
@@ -245,7 +245,7 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
                     }
                     if (dubbed.isNotEmpty()) {
                         val group = title
-                        val open = group in openFormatGroups.value
+                        val open = group !in closedFormatGroups.value
                         val label = application.getString(R.string.format_group_dubbed, title, dubbed.size)
                         results.add(FormatRecyclerView(label = (if (open) "▾  " else "▸  ") + label, group = group))
                         if (open) results.addAll(dubbed.map { FormatRecyclerView(null, it) })

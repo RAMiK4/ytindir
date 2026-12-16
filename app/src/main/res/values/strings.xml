@@ -777,6 +777,7 @@
     <string name="name_sample_title">Video title</string>
     <string name="discard_card_title">Close the download card?</string>
     <string name="discard_card_message">The cuts and crop you set here will be lost.</string>
+    <string name="discard_card_message_nothing">Nothing has been downloaded yet.</string>
     <string name="discard_card_close">Close</string>
     <string name="discard_card_keep">Keep editing</string>
     <string name="audio_from_video_quality">Audio downloads from video-only sites</string>
@@ -819,6 +820,8 @@
     <string name="download_card_commands">Commands</string>
     <string name="download_card_incognito">Incognito</string>
     <string name="download_card_videos">Videos</string>
+    <string name="accent_modern">Modern</string>
+    <string name="accent_classic">Classic</string>
     <string name="download_card_container_locked">Crop and compatibility mode keep the file type</string>
     <string name="download_card_no_space">Not enough space · %1$s free</string>
 </resources>

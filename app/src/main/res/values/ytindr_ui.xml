@@ -209,7 +209,7 @@
         <item name="rippleColor">@color/glass_stroke</item>
         <item name="chipStrokeColor">@color/glass_row_stroke</item>
         <item name="chipStrokeWidth">1dp</item>
-        <item name="chipMinHeight">40dp</item>
+        <item name="chipMinHeight">36dp</item>
         <item name="shapeAppearance">@style/YTindir.Shape.Pill</item>
     </style>
     <!-- the glass panels' text fields (cut, crop): round corners, a green frame when typed in -->

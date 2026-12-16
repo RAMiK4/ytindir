@@ -185,31 +185,15 @@ class CropVideoBottomSheetDialog(
                 enforcingRatio = false
             }
         }
-        ratioChipGroup.findViewById<Chip>(R.id.chip_11).apply {
-            setOnClickListener {
+        // YTindir: the ratios (the usual screen, photo and social video shapes)
+        listOf(
+            R.id.chip_11 to 1f / 1, R.id.chip_43 to 4f / 3, R.id.chip_34 to 3f / 4,
+            R.id.chip_54 to 5f / 4, R.id.chip_45 to 4f / 5, R.id.chip_169 to 16f / 9,
+            R.id.chip_916 to 9f / 16, R.id.chip_219 to 21f / 9,
+        ).forEach { (id, ratio) ->
+            ratioChipGroup.findViewById<Chip>(id)?.setOnClickListener {
                 enforcingRatio = true
-                cropOverlay.aspectRatio = 1.toFloat() / 1
-                reshapeToRatio()
-            }
-        }
-        ratioChipGroup.findViewById<Chip>(R.id.chip_43).apply {
-            setOnClickListener {
-                enforcingRatio = true
-                cropOverlay.aspectRatio = 4.toFloat() / 3
-                reshapeToRatio()
-            }
-        }
-        ratioChipGroup.findViewById<Chip>(R.id.chip_169).apply {
-            setOnClickListener {
-                enforcingRatio = true
-                cropOverlay.aspectRatio = 16.toFloat() / 9
-                reshapeToRatio()
-            }
-        }
-        ratioChipGroup.findViewById<Chip>(R.id.chip_916).apply {
-            setOnClickListener {
-                enforcingRatio = true
-                cropOverlay.aspectRatio = 9.toFloat() / 16
+                cropOverlay.aspectRatio = ratio
                 reshapeToRatio()
             }
         }
