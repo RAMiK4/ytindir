@@ -42,7 +42,9 @@ object QuickFormats {
     private val NOTE_HEIGHT = Regex("(\\d{3,4})p")
     private val QUALITY_LABEL = Regex("^(\\d{3,4})p(\\d+)?\\b", RegexOption.IGNORE_CASE)
 
-    fun videoFormats(container: String): List<Format> = VIDEO_HEIGHTS.map { videoFormat(it, container) }
+    /** [lowest]: the download card's capsules go down to 240p, the quick list to 360p */
+    fun videoFormats(container: String, lowest: Int = 360): List<Format> =
+        (VIDEO_HEIGHTS + 240).filter { it >= lowest }.map { videoFormat(it, container) }
 
     /** [codec]: [CODEC_H264] or [CODEC_AV1_VP9], null for the usual one of the height */
     fun videoFormat(height: Int, container: String, codec: String? = null) = Format(
@@ -179,13 +181,13 @@ object QuickFormats {
      * One real format per quality, like the quick list: 1080p and below in H.264 (another codec only
      * when the link has no H.264 there), 2K and above in AV1, else VP9; SDR, highest frame rate first.
      */
-    fun realVideoChoices(formats: List<Format>): List<Format> {
+    fun realVideoChoices(formats: List<Format>, lowest: Int = 360): List<Format> {
         val videos = formats.filter { it.isVideo() && !it.format_id.contains("ytdlnisgeneric") }
         val byQuality = videos.groupBy { f -> heightOf(f)?.let { qualityOf(it) } }
-        // down to 360p (480p and 360p for a limited data plan); the qualities below it only for links
-        // without 360p either (as in the "All formats" list), so a low quality video still gets its choices
+        // down to [lowest] (360p in the quick list, 240p on the download card); the qualities below it only for
+        // links without one that high (as in the "All formats" list), so a low quality video still gets its choices
         val heights = when {
-            byQuality.keys.any { it != null && it >= 360 } -> REAL_HEIGHTS.filter { it >= 360 }
+            byQuality.keys.any { it != null && it >= lowest } -> REAL_HEIGHTS.filter { it >= lowest }
             else -> REAL_HEIGHTS
         }
         return heights.mapNotNull { height -> bestOfQuality(height, byQuality[height].orEmpty()) }

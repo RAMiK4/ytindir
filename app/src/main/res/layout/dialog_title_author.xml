@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- YTindir: the download card's title and author, edited from the card's title -->
+<!-- YTindir: the download card's title, author and file name template, edited from the card's title -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -39,6 +39,28 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="textCapWords" />
+
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- the file name ("%(title)s"): typed here, or one of the templates from the list icon -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/edit_template"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:hint="@string/file_name_template"
+        app:endIconContentDescription="@string/file_name_template"
+        app:endIconDrawable="@drawable/ic_format_list"
+        app:endIconMode="custom"
+        app:shapeAppearanceOverlay="@style/YTindir.Shape.Field">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:inputType="text"
+            android:textSize="14sp" />
 
     </com.google.android.material.textfield.TextInputLayout>
 

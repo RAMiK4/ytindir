@@ -43,7 +43,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.elevation.SurfaceColors
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputLayout
@@ -121,7 +120,7 @@ class CropVideoBottomSheetDialog(
         super.setupDialog(dialog, style)
         val view = LayoutInflater.from(context).inflate(R.layout.crop_video_sheet, null)
         dialog.setContentView(view)
-        dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
+        dialog.window?.navigationBarColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.glass_sheet_bg)
 
         if (_item == null) {
             this.dismiss()
@@ -133,6 +132,8 @@ class CropVideoBottomSheetDialog(
 
         dialog.setOnShowListener {
             behavior = BottomSheetBehavior.from(view.parent as View)
+            // YTindir: a panel of the glass download card
+            com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(view.parent as? View, dialog)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             behavior.peekHeight = displayMetrics.heightPixels

@@ -15,12 +15,20 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
+        <!-- YTindir: a panel of the glass download card: its handle -->
+        <View
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_glass_handle" />
+
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="20dp"
             android:orientation="horizontal"
-            android:paddingTop="20dp">
+            android:paddingTop="14dp">
 
             <TextView
                 android:id="@+id/bottom_sheet_title"
@@ -30,8 +38,8 @@
                 android:maxLines="2"
                 android:layout_marginEnd="20dp"
                 android:singleLine="false"
-                android:text="@string/format"
-                android:textSize="20sp"
+                android:text="@string/quick_all_formats"
+                android:textAppearance="@style/YTindir.Glass.Title"
                 app:layout_constraintEnd_toStartOf="@+id/format_buttons"
                 app:layout_constraintHorizontal_bias="0.0"
                 app:layout_constraintStart_toStartOf="parent"
@@ -45,6 +53,7 @@
                 android:layout_marginEnd="20dp"
                 android:singleLine="false"
                 android:text="@string/select_format"
+                android:textColor="@color/glass_text_muted"
                 android:textSize="12sp"
                 app:layout_constraintHorizontal_bias="0.0"
                 app:layout_constraintEnd_toStartOf="@+id/format_buttons"
@@ -60,9 +69,9 @@
                 app:layout_constraintTop_toTopOf="parent"
                 >
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/format_filter"
-                    style="@style/Widget.Material3.Button.IconButton.Filled"
+                    style="@style/YTindir.Glass.RoundButton"
                     android:layout_width="wrap_content"
                     android:stateListAnimator="@null"
                     android:layout_height="wrap_content"
@@ -71,9 +80,9 @@
                     app:layout_constraintEnd_toStartOf="@+id/format_refresh"
                     app:layout_constraintTop_toTopOf="@id/format_refresh" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/format_refresh"
-                    style="@style/Widget.Material3.Button.ElevatedButton.Icon"
+                    style="@style/YTindir.Glass.PillButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:autoLink="all"
@@ -87,10 +96,10 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/format_ok"
                     android:visibility="gone"
-                    style="@style/Widget.Material3.Button.ElevatedButton.Icon"
+                    style="@style/YTindir.Glass.PillButton.Green"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
@@ -112,7 +121,9 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerView"
             android:layout_width="match_parent"
-            android:paddingTop="10dp"
+            android:clipToPadding="false"
+            android:paddingTop="6dp"
+            android:paddingBottom="12dp"
             android:layout_height="wrap_content"
             tools:listitem="@layout/format_item" />
 

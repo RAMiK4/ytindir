@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.models.FormatRecyclerView
+import com.deniscerri.ytdl.ui.downloadcard.GlassCard
 import com.deniscerri.ytdl.util.UiUtil
 import com.google.android.material.card.MaterialCardView
 
@@ -62,8 +63,9 @@ class FormatAdapter(onItemClickListener: OnItemClickListener, activity: Activity
                 onItemClickListener
             )
         }else{
+            // YTindir: the glass panel's row
             val cardView = LayoutInflater.from(parent.context)
-                .inflate(R.layout.format_item, parent, false)
+                .inflate(R.layout.format_row_glass, parent, false)
 
             ViewHolder(
                 cardView,
@@ -89,7 +91,7 @@ class FormatAdapter(onItemClickListener: OnItemClickListener, activity: Activity
         val item = itm.format ?: return
         val card = holder.item ?: return
         //card.popup()
-        UiUtil.populateFormatCard(activity, card, item)
+        GlassCard.bindFormatRow(card, item)
         card.isChecked = selectedVideoFormat == item || selectedAudioFormats.any { it == item }
 
         card.setOnClickListener {

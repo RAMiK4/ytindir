@@ -1,26 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- YTindir: the download card (glass): the video's cover, blurred, glows behind its top; the cover,
-     title and tabs, the tab's page, and the Schedule and Download buttons kept at the bottom -->
+<!-- YTindir: the download card (glass): the video's cover, blurred, glows behind its top (the root's
+     background, see FloatingNavUtil.GlassBackdrop); the cover, title and tabs, the tab's page, and the
+     file type and Download buttons kept at the bottom -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/download_sheet_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@color/glass_sheet_bg">
-
-    <ImageView
-        android:id="@+id/download_ambient"
-        android:layout_width="match_parent"
-        android:layout_height="460dp"
-        android:alpha="0"
-        android:importantForAccessibility="no"
-        android:scaleType="centerCrop" />
-
-    <View
-        android:id="@+id/download_ambient_scrim"
-        android:layout_width="match_parent"
-        android:layout_height="460dp"
-        android:background="@drawable/bg_glass_ambient_scrim" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -41,44 +28,13 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- the handle, with the link (left) and incognito (right) next to it -->
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingHorizontal="16dp"
-                    android:paddingTop="10dp">
-
-                    <View
-                        android:layout_width="36dp"
-                        android:layout_height="4dp"
-                        android:layout_gravity="center_horizontal|top"
-                        android:background="@drawable/bg_glass_handle" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/bottom_sheet_link"
-                        style="@style/YTindir.Glass.RoundButton"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:layout_gravity="start"
-                        android:layout_marginTop="4dp"
-                        android:contentDescription="@string/url"
-                        app:cornerRadius="20dp"
-                        app:icon="@drawable/ic_link"
-                        app:iconSize="20dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/bottomsheet_incognito"
-                        style="@style/YTindir.Glass.RoundButton"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:layout_gravity="end"
-                        android:layout_marginTop="4dp"
-                        android:contentDescription="@string/incognito"
-                        app:cornerRadius="20dp"
-                        app:icon="@drawable/ic_incognito"
-                        app:iconSize="20dp" />
-
-                </FrameLayout>
+                <!-- the handle -->
+                <View
+                    android:layout_width="36dp"
+                    android:layout_height="4dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_glass_handle" />
 
                 <!-- the video's cover with its length -->
                 <com.google.android.material.card.MaterialCardView
@@ -86,7 +42,7 @@
                     android:layout_width="300dp"
                     android:layout_height="169dp"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="18dp"
                     android:visibility="gone"
                     app:cardBackgroundColor="@color/ytindir_no_thumbnail"
                     app:cardCornerRadius="22dp"
@@ -167,16 +123,17 @@
 
                 </com.facebook.shimmer.ShimmerFrameLayout>
 
+                <!-- "channel · site 🔗": the site opens the link, the link icon copies it -->
                 <TextView
                     android:id="@+id/bottom_sheet_subtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginHorizontal="24dp"
-                    android:layout_marginTop="4dp"
-                    android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="1"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="4dp"
                     android:textColor="@color/glass_text_muted"
                     android:textSize="13sp" />
 
@@ -249,7 +206,7 @@
 
         </androidx.core.widget.NestedScrollView>
 
-        <!-- Schedule and Download, always in sight -->
+        <!-- the file type and Download, always in sight -->
         <LinearLayout
             android:id="@+id/download_bottom_bar"
             android:layout_width="match_parent"
@@ -260,16 +217,29 @@
             android:paddingTop="10dp"
             android:paddingBottom="18dp">
 
+            <!-- the tab's file type (MP4, MP3...): a tap shows the others -->
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/bottomsheet_schedule_button"
+                android:id="@+id/bottomsheet_container_button"
                 style="@style/YTindir.Glass.RoundButton"
-                android:layout_width="56dp"
+                android:layout_width="wrap_content"
                 android:layout_height="56dp"
                 android:layout_marginEnd="10dp"
-                android:contentDescription="@string/schedule"
+                android:minWidth="84dp"
+                android:maxWidth="132dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp"
+                android:contentDescription="@string/container"
+                android:textColor="@color/glass_text"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:visibility="gone"
                 app:cornerRadius="28dp"
-                app:icon="@drawable/ic_clock"
-                app:iconSize="22dp" />
+                app:icon="@drawable/baseline_expand_more_24"
+                app:iconGravity="textEnd"
+                app:iconPadding="2dp"
+                app:iconSize="20dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bottomsheet_download_button"

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- YTindir: the download card's options. Thumbnail, Subtitles, Cut and Crop
-     have round buttons of their own on the card: their chips stay here, hidden, and the buttons
-     click them. The rest are the "More" options (the chips that do not apply stay hidden). -->
+<!-- YTindir: the download card's options as chips, kept hidden: the card's round option buttons
+     (Cover, Subtitles, Cut, Crop, Audio, SponsorBlock and extra commands) click them, and a button is hidden with its chip -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/adjust"

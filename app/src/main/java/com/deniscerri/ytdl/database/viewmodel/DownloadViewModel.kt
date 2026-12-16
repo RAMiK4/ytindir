@@ -266,8 +266,8 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         val alsoDownloadAudio = sharedPreferences.getBoolean("also_download_audio", false)
         val addChapters = sharedPreferences.getBoolean("add_chapters", false)
         val saveThumb = sharedPreferences.getBoolean("write_thumbnail", false)
-        val embedThumb = sharedPreferences.getBoolean("embed_thumbnail", false)
-        val videoEmbedThumb = sharedPreferences.getBoolean("video_embed_thumbnail", false)
+        val embedThumb = sharedPreferences.getBoolean("embed_thumbnail", true)
+        val videoEmbedThumb = sharedPreferences.getBoolean("video_embed_thumbnail", true)
         val cropThumb = sharedPreferences.getBoolean("crop_thumbnail", false)
 
         var type = getDownloadType(givenType, resultItem.url)
@@ -466,7 +466,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         val alsoDownloadAudio = sharedPreferences.getBoolean("also_download_audio", false)
         val addChapters = sharedPreferences.getBoolean("add_chapters", false)
         val saveThumb = sharedPreferences.getBoolean("write_thumbnail", false)
-        val embedThumb = sharedPreferences.getBoolean("embed_thumbnail", false)
+        val embedThumb = sharedPreferences.getBoolean("embed_thumbnail", true)
         val cropThumb = sharedPreferences.getBoolean("crop_thumbnail", false)
         val subsLanguages = sharedPreferences.getString("subs_lang", ".*-orig")!!
 

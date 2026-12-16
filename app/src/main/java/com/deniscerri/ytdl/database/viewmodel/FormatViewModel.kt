@@ -68,6 +68,18 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
         selectedSizes.value = selectedSizes.value + (type to size)
     }
 
+    /** YTindir: a tab's file type on the button next to Download ("MP4"), and if it can be changed now */
+    data class ContainerState(val label: String, val enabled: Boolean)
+
+    val selectedContainers = MutableStateFlow<Map<DownloadType, ContainerState>>(emptyMap())
+
+    fun setSelectedContainer(type: DownloadType, state: ContainerState) {
+        selectedContainers.value = selectedContainers.value + (type to state)
+    }
+
+    // YTindir: incognito for the open download card (a round button in both tabs' option rows)
+    val cardIncognito = MutableStateFlow(false)
+
     // YTindir: the open groups of dubbed formats in the format list (closed when the list opens)
     val openFormatGroups = MutableStateFlow(setOf<String>())
 

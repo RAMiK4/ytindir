@@ -9,6 +9,7 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import com.deniscerri.ytdl.util.GlassBackdrop
 import android.util.DisplayMetrics
 import android.util.Patterns
 import android.view.LayoutInflater
@@ -20,7 +21,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.os.bundleOf
@@ -61,7 +61,6 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputLayout
 import com.squareup.picasso.Picasso
-import android.content.res.ColorStateList
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +106,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private var restored = false
     // YTindir: the link's data the card's header shows (the newest that arrived)
     private var headerResult: ResultItem? = null
+    // YTindir: the card's background, with the cover glowing behind its top
+    private var backdrop: GlassBackdrop? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -185,6 +186,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     override fun setupDialog(dialog: Dialog, style: Int) {
         super.setupDialog(dialog, style)
         view = LayoutInflater.from(context).inflate(R.layout.download_bottom_sheet, null)
+        // YTindir: the glass background, drawn in one piece (see GlassBackdrop)
+        backdrop = GlassBackdrop(requireContext()).also { view.background = it }
         dialog.setContentView(view)
         // YTindir: the navigation bar in the card's own colour
         dialog.window?.navigationBarColor = ContextCompat.getColor(requireContext(), R.color.glass_sheet_bg)
@@ -193,7 +196,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         dialog.setOnShowListener {
             behavior = BottomSheetBehavior.from(view.parent as View)
             // YTindir: the glass card: its own colour, rounder corners, the blurred cover behind its top
-            FloatingNavUtil.styleGlassSheet(view.parent as? View, view)
+            backdrop = FloatingNavUtil.styleGlassSheet(view.parent as? View, view)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             if(resources.getBoolean(R.bool.isTablet) || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE){
@@ -405,6 +408,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     fragmentAdapter.updateWhenSwitching(viewPager2.currentItem)
                 }
                 updateDownloadLabel()
+                updateContainerButton(view.findViewById(R.id.bottomsheet_container_button),
+                    shownFieldsForCard().contains("container"))
             }
         })
 
@@ -427,75 +432,37 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
         val shownFields = sharedPreferences.getStringSet("modify_download_card", requireContext().resources.getStringArray(R.array.modify_download_card_values).toSet())!!.toList()
 
-        val scheduleBtn = view.findViewById<MaterialButton>(R.id.bottomsheet_schedule_button)
-        // YTindir: Schedule is back next to Download on the glass card (unless it's hidden in the card's settings)
-        scheduleBtn.visibility = if (shownFields.contains("schedule")) View.VISIBLE else View.GONE
         val download = view.findViewById<Button>(R.id.bottomsheet_download_button)
-        // YTindir: the size of the chosen format on the Download button ("Download · 412 MB")
+        // YTindir: the size of the chosen format on the Download button ("Download · 412 MB"), and the tab's
+        // file type on the button next to it (it took Schedule's place)
+        val containerBtn = view.findViewById<MaterialButton>(R.id.bottomsheet_container_button)
+        val containerShown = shownFields.contains("container")
         formatViewModel.selectedSizes.value = emptyMap()
+        formatViewModel.selectedContainers.value = emptyMap()
         lifecycleScope.launch {
             formatViewModel.selectedSizes.collect { updateDownloadLabel() }
         }
+        lifecycleScope.launch {
+            formatViewModel.selectedContainers.collect { updateContainerButton(containerBtn, containerShown) }
+        }
+        containerBtn.setOnClickListener {
+            val page = fragmentAdapter.fragments.getOrNull(viewPager2.currentItem) as? GlassContainerHost
+            page?.showContainerMenu(containerBtn)
+        }
 
-
-        scheduleBtn.setOnClickListener{
-            UiUtil.showDatePicker(fragmentManager, sharedPreferences) {
-                lifecycleScope.launch {
-                    resultViewModel.cancelUpdateItemData()
-                    resultViewModel.cancelUpdateFormatsItemData()
-                }
-
-                scheduleBtn.isEnabled = false
-                download.isEnabled = false
-                val item: DownloadItem = getDownloadItem()
-                item.status = DownloadRepository.Status.Scheduled.toString()
-                item.downloadStartTime = it.timeInMillis
-                if (item.videoPreferences.alsoDownloadAsAudio){
-                    val itemsToQueue = mutableListOf<DownloadItem>()
-                    itemsToQueue.add(item)
-
-                    getAlsoAudioDownloadItem(finished = { audioDownloadItem ->
-                        audioDownloadItem.downloadStartTime = it.timeInMillis
-                        audioDownloadItem.status = DownloadRepository.Status.Scheduled.toString()
-                        itemsToQueue.add(audioDownloadItem)
-
-                        lifecycleScope.launch {
-                            val result = withContext(Dispatchers.IO){
-                                downloadViewModel.queueDownloads(itemsToQueue, ignoreDuplicates)
-                            }
-
-                            if (result.message.isNotBlank()){
-                                Toast.makeText(requireContext(), result.message, Toast.LENGTH_LONG).show()
-                            }
-
-                            withContext(Dispatchers.Main){
-                                handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
-                            }
-                        }
-                    })
-                }else{
-                    lifecycleScope.launch {
-                        val result = withContext(Dispatchers.IO){
-                            downloadViewModel.queueDownloads(listOf(item), ignoreDuplicates)
-                        }
-
-                        if (result.message.isNotBlank()){
-                            Toast.makeText(requireContext(), result.message, Toast.LENGTH_LONG).show()
-                        }
-
-                        withContext(Dispatchers.Main){
-                            handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
-                        }
-                    }
-                }
-
+        // YTindir: incognito is a round button in the tabs' option rows now
+        formatViewModel.cardIncognito.value = incognito
+        lifecycleScope.launch {
+            formatViewModel.cardIncognito.collect {
+                incognito = it
+                fragmentAdapter.isIncognito = it
             }
         }
+
         download!!.setOnClickListener {
             lifecycleScope.launch {
                 resultViewModel.cancelUpdateItemData()
                 resultViewModel.cancelUpdateFormatsItemData()
-                scheduleBtn.isEnabled = false
                 download.isEnabled = false
                 val item: DownloadItem = getDownloadItem()
                 if (item.videoPreferences.alsoDownloadAsAudio){
@@ -554,24 +521,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             true
         }
 
-        val link = view.findViewById<Button>(R.id.bottom_sheet_link)
-        link.visibility = if(shownFields.contains("url")){
-            View.VISIBLE
-        }else{
-            View.GONE
-        }
-
         if (Patterns.WEB_URL.matcher(result.url).matches()){
-            // YTindir: a round button at the top of the card: the link in its tooltip
-            TooltipCompat.setTooltipText(link, result.url)
-            link.setOnClickListener{
-                UiUtil.openLinkIntent(requireContext(), result.url)
-            }
-            link.setOnLongClickListener{
-                UiUtil.copyLinkToClipBoard(requireContext(), result.url)
-                true
-            }
-
             //if auto-update after the card is open is off
             if (result.title.isEmpty() && currentDownloadItem == null && sharedPreferences.getBoolean("quick_download", false)) {
                 (updateItem.parent as LinearLayout).visibility = View.VISIBLE
@@ -584,18 +534,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             }
 
         }else{
-            link.visibility = View.GONE
             (updateItem.parent as LinearLayout).visibility = View.GONE
-        }
-
-        val incognitoBtn = view.findViewById<MaterialButton>(R.id.bottomsheet_incognito)
-        paintIncognito(incognitoBtn)
-        incognitoBtn.setOnClickListener {
-            incognito = !incognito
-            paintIncognito(incognitoBtn)
-            fragmentAdapter.isIncognito = incognito
-            val onOff = if (incognito) getString(R.string.ok) else getString(R.string.disabled)
-            Snackbar.make(incognitoBtn, "${getString(R.string.incognito)}: $onOff", Snackbar.LENGTH_SHORT).show()
         }
 
 
@@ -848,15 +787,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
     /**
      * YTindir: the top of the glass card: the video's cover (with its length) and the same cover blurred
-     * behind the card, the title and "channel · site"
+     * behind the card, the title with a pencil (a tap edits it) and "channel · site 🔗"
      */
     private fun bindHeader(titleText: String, author: String, res: ResultItem) {
         headerResult = res
-        title.text = titleText.ifBlank { res.url }
-        val site = runCatching { java.net.URI(res.url).host?.removePrefix("www.")?.removePrefix("m.") }.getOrNull()
-        val meta = listOfNotNull(author.takeIf { it.isNotBlank() }, site?.takeIf { it.isNotBlank() }).joinToString(" · ")
-        subtitle.text = meta
-        subtitle.isVisible = meta.isNotBlank() && !resultViewModel.updatingData.value
+        GlassCard.bindTitle(title, titleText.ifBlank { res.url })
+        GlassCard.bindMeta(subtitle, author, res.url, showLink = shownFieldsForCard().contains("url"))
+        subtitle.isVisible = subtitle.text.isNotBlank() && !resultViewModel.updatingData.value
 
         val card = view.findViewById<View>(R.id.download_thumb_card)
         val thumb = res.thumb
@@ -875,42 +812,30 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 isVisible = duration != null
             }
         }
-        FloatingNavUtil.loadGlassAmbient(view.findViewById(R.id.download_ambient), thumb)
+        backdrop?.load(thumb)
     }
 
-    /** YTindir: the title and author, edited in a dialog from the card's title, for every tab */
+    private fun shownFieldsForCard(): List<String> = sharedPreferences.getStringSet("modify_download_card",
+        requireContext().resources.getStringArray(R.array.modify_download_card_values).toSet())!!.toList()
+
+    /** YTindir: the title, author and file name template, edited in a dialog from the card's title */
     private fun editTitleAuthor() {
         val item = runCatching { getDownloadItem() }.getOrNull() ?: return
-        val editView = layoutInflater.inflate(R.layout.dialog_title_author, null)
-        val titleField = editView.findViewById<TextInputLayout>(R.id.edit_title)
-        val authorField = editView.findViewById<TextInputLayout>(R.id.edit_author)
-        titleField.editText?.setText(item.title)
-        authorField.editText?.setText(item.author)
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.download_card_title_author)
-            .setView(editView)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.ok) { _, _ ->
-                val t = titleField.editText?.text?.toString()?.trim().orEmpty().ifBlank { item.title }
-                val a = authorField.editText?.text?.toString()?.trim().orEmpty()
-                fragmentAdapter.fragments.forEach { f -> runCatching { (f as GUISync).updateTitleAuthor(t, a) } }
-                // (a tab not opened yet takes them from the link's data)
-                headerResult?.let { it.title = t; it.author = a }
-                result.title = t
-                result.author = a
-                bindHeader(t, a, headerResult ?: result)
-            }
-            .show()
+        GlassCard.editTitleDialog(requireActivity(), item) { t, a ->
+            fragmentAdapter.fragments.forEach { f -> runCatching { (f as GUISync).updateTitleAuthor(t, a) } }
+            // (a tab not opened yet takes them from the link's data)
+            headerResult?.let { it.title = t; it.author = a }
+            result.title = t
+            result.author = a
+            bindHeader(t, a, headerResult ?: result)
+        }
     }
 
-    /** YTindir: incognito on: a green button */
-    private fun paintIncognito(button: MaterialButton) {
-        val context = button.context
-        val bg = if (incognito) R.color.ytindir_green else R.color.glass_fill
-        val fg = if (incognito) R.color.ytindir_dark else R.color.glass_text
-        button.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, bg))
-        button.iconTint = ColorStateList.valueOf(ContextCompat.getColor(context, fg))
-        button.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(context, if (incognito) R.color.ytindir_green else R.color.glass_stroke))
+    /** YTindir: the file type button next to Download: the tab's file type, or nothing for the other tabs */
+    private fun updateContainerButton(button: MaterialButton?, shown: Boolean) {
+        if (button == null || !this::viewPager2.isInitialized) return
+        val formatViewModel = ViewModelProvider(requireActivity())[FormatViewModel::class.java]
+        GlassCard.bindContainerButton(button, viewPager2.currentItem, formatViewModel, shown)
     }
 
     /** YTindir: "Download · 412 MB" when the size of the tab's choice is known */

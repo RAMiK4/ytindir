@@ -508,4 +508,6 @@
     <color name="glass_handle">#33000000</color>
     <color name="glass_scrim_top">#59FFFFFF</color>
     <color name="glass_scrim_mid">#B3FFFFFF</color>
+    <color name="glass_fps">#333333</color>
+    <color name="glass_fps_selected">#00E686</color>
 </resources>

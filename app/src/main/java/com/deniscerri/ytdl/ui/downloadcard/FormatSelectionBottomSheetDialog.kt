@@ -104,6 +104,8 @@ class FormatSelectionBottomSheetDialog(
 
         dialog.setOnShowListener {
             behavior = BottomSheetBehavior.from(view.parent as View)
+            // YTindir: a panel of the glass download card
+            com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(view.parent as? View, dialog)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             behavior.peekHeight = displayMetrics.heightPixels / 2

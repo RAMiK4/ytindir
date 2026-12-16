@@ -821,13 +821,17 @@
     <string name="reset_to_defaults_summary">Tüm ayarlar yeni kurulumdaki haline döner</string>
     <string name="reset_to_defaults_confirm">Tüm ayarlar varsayılanlarına dönecek. Klasörler, kendi ad şablonların ve yt-dlp kaynakların korunur. Devam edilsin mi?</string>
     <!-- YTindir: the download card (glass) -->
-    <string name="download_card_more">Daha fazla</string>
     <string name="download_card_subtitles">Altyazı</string>
     <string name="download_card_cover">Kapak</string>
     <string name="download_card_lyrics">Sözler</string>
-    <string name="download_card_free_space">%1$s boş</string>
     <string name="download_card_audio_codec">%1$s ses</string>
     <string name="download_card_no_audio">Sessiz</string>
     <string name="download_card_title_author">Başlık ve yazar</string>
     <string name="download_card_best">En iyi</string>
+    <string name="download_card_recode">Kodla</string>
+    <string name="download_card_live">Canlı</string>
+    <string name="download_card_sponsor">Sponsor</string>
+    <string name="download_card_commands">Komutlar</string>
+    <string name="download_card_incognito">Gizli</string>
+    <string name="download_card_container_locked">Kırpma ve uyumluluk modu dosya türünü sabit tutar</string>
 </resources>

@@ -149,6 +149,16 @@ class App : Application() {
         // YTindir: the labelled navigation bar is the default look again; the minimal one is a choice in
         // Settings → General (test builds switched everyone to the minimal one once, it is not undone)
 
+        // YTindir: the cover goes into the file by default, for audio and video (the download card's Cover
+        // button is on): turned on once for everyone
+        if (!sp.getBoolean("cover_default_v1", false)) {
+            sp.edit()
+                .putBoolean("embed_thumbnail", true)
+                .putBoolean("video_embed_thumbnail", true)
+                .putBoolean("cover_default_v1", true)
+                .apply()
+        }
+
         // YTindir: ALAC and Vorbis are no longer audio format choices: a saved one becomes MP3, once
         if (!sp.getBoolean("audio_format_trim_v1", false)) {
             sp.edit().apply {

@@ -55,7 +55,6 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.elevation.SurfaceColors
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.RangeSlider
 import kotlinx.coroutines.Dispatchers
@@ -130,7 +129,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         // YTindir: the keyboard pushes the sheet up instead of covering the time fields and buttons
         @Suppress("DEPRECATION")
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
+        dialog.window?.navigationBarColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.glass_sheet_bg)
 
         if (_item == null){
             this.dismiss()
@@ -141,6 +140,8 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
 
         dialog.setOnShowListener {
             behavior = BottomSheetBehavior.from(view.parent as View)
+            // YTindir: a panel of the glass download card
+            com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(view.parent as? View, dialog)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             behavior.peekHeight = displayMetrics.heightPixels

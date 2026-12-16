@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- YTindir: the download card's video page (glass): the qualities as capsules, the chosen format in a
-     line (All formats opens the full list), the round option buttons, the "More" options and the folder -->
+     line (All formats opens the full list), the round option buttons in a row that scrolls, and the folder -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -13,7 +13,8 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- the item's own fields, edited from the card's title and folder line -->
+        <!-- the item's own fields and the options' chips: the card's title, folder line, file type
+             button and round buttons use them -->
         <LinearLayout
             android:id="@+id/hidden_fields"
             android:layout_width="match_parent"
@@ -62,15 +63,33 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
 
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/downloadContainer"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/container"
+                android:labelFor="@id/container_textview">
+
+                <AutoCompleteTextView
+                    android:id="@+id/container_textview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
             <include
                 layout="@layout/format_item"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
+            <include layout="@layout/adjust_video" />
+
         </LinearLayout>
 
         <!-- the qualities -->
-        <HorizontalScrollView
+        <com.deniscerri.ytdl.ui.downloadcard.GlassScrollRow
             android:id="@+id/quality_scroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -89,7 +108,7 @@
                 android:gravity="center_horizontal"
                 android:orientation="horizontal" />
 
-        </HorizontalScrollView>
+        </com.deniscerri.ytdl.ui.downloadcard.GlassScrollRow>
 
         <!-- while the formats are read (a tap stops it) -->
         <com.google.android.material.progressindicator.LinearProgressIndicator
@@ -105,7 +124,7 @@
             app:trackCornerRadius="2dp"
             app:trackThickness="3dp" />
 
-        <!-- the chosen format: "MP4 · H.264 60 fps · Opus audio · All formats" -->
+        <!-- the chosen format: "1920×1080 · 60 fps · H.264 · AAC 128 kbps · All formats" -->
         <TextView
             android:id="@+id/format_line"
             android:layout_width="wrap_content"
@@ -116,112 +135,54 @@
             android:background="?attr/selectableItemBackground"
             android:ellipsize="end"
             android:gravity="center"
-            android:maxLines="2"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="3"
             android:paddingHorizontal="8dp"
             android:paddingVertical="6dp"
             android:textColor="@color/glass_text_muted"
             android:textSize="12sp" />
 
-        <!-- the round option buttons -->
-        <LinearLayout
-            android:id="@+id/toggle_row"
+        <!-- the round option buttons, all of them, in a row that scrolls -->
+        <com.deniscerri.ytdl.ui.downloadcard.GlassScrollRow
+            android:id="@+id/toggle_scroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal"
-            android:paddingHorizontal="8dp">
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:paddingHorizontal="8dp"
+            android:scrollbars="none">
 
-            <include
-                android:id="@+id/toggle_thumbnail"
-                layout="@layout/download_toggle"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:id="@+id/toggle_row"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1" />
+                android:baselineAligned="false"
+                android:gravity="center_horizontal"
+                android:orientation="horizontal" />
 
-            <include
-                android:id="@+id/toggle_subtitles"
-                layout="@layout/download_toggle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
+        </com.deniscerri.ytdl.ui.downloadcard.GlassScrollRow>
 
-            <include
-                android:id="@+id/toggle_cut"
-                layout="@layout/download_toggle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <include
-                android:id="@+id/toggle_crop"
-                layout="@layout/download_toggle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <include
-                android:id="@+id/toggle_more"
-                layout="@layout/download_toggle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-        </LinearLayout>
-
-        <!-- More: the file type and the other options -->
-        <LinearLayout
-            android:id="@+id/more_section"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:visibility="gone">
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/downloadContainer"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:hint="@string/container"
-                android:labelFor="@id/container_textview"
-                app:boxStrokeColor="@color/glass_text_muted"
-                app:shapeAppearanceOverlay="@style/YTindir.Shape.Field">
-
-                <AutoCompleteTextView
-                    android:id="@+id/container_textview"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:inputType="none"
-                    android:maxLines="1"
-                    android:textDirection="locale" />
-
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <include layout="@layout/adjust_video" />
-
-        </LinearLayout>
-
-        <!-- the folder and its free space (a tap picks another folder) -->
+        <!-- the folder (a tap picks another one) -->
         <TextView
             android:id="@+id/folder_line"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginHorizontal="24dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             android:background="?attr/selectableItemBackground"
             android:drawablePadding="6dp"
             android:ellipsize="middle"
             android:gravity="center"
             android:maxLines="1"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="4dp"
-            android:textColor="@color/glass_text_faint"
-            android:textSize="12sp" />
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="6dp"
+            android:textColor="@color/glass_text_muted"
+            android:textSize="12sp"
+            app:drawableEndCompat="@drawable/ic_edit_small"
+            app:drawableTint="@color/glass_text_muted" />
 
     </LinearLayout>
 
