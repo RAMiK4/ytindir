@@ -25,8 +25,6 @@
         <item>webm</item>
         <item>mkv</item>
         <item>mov</item>
-        <item>avi</item>
-        <item>flv</item>
         <item>gif</item>
     </string-array>
 
@@ -36,8 +34,6 @@
         <item>webm</item>
         <item>mkv</item>
         <item>mov</item>
-        <item>avi</item>
-        <item>flv</item>
         <item>gif</item>
     </string-array>
 

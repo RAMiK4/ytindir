@@ -80,6 +80,12 @@ class ConfigureDownloadBottomSheetDialog(private val currentDownloadItem: Downlo
             if(resources.getBoolean(R.bool.isTablet) || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE){
                 behavior.state = BottomSheetBehavior.STATE_EXPANDED
                 behavior.peekHeight = displayMetrics.heightPixels
+            } else {
+                // YTindir: the whole card, under the app's top bar
+                behavior.skipCollapsed = true
+                behavior.maxHeight = FloatingNavUtil.glassSheetMaxHeight(requireActivity())
+                behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                (view.parent as? View)?.requestLayout()
             }
         }
 

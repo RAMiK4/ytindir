@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YTindir: the glass panels' green button (OK, Cut, Crop): plain glass while it can't be used -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/glass_fill" android:state_enabled="false" />
+    <item android:color="@color/ytindir_green" />
+</selector>

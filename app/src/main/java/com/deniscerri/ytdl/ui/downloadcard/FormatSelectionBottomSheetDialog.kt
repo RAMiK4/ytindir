@@ -276,6 +276,8 @@ class FormatSelectionBottomSheetDialog(
                             filterBtn.isEnabled = true
                             okBtn.isEnabled = true
                             refreshBtn.isEnabled = true
+                            // YTindir: back to the round refresh button
+                            refreshBtn.text = ""
                         }
                     }catch (e: Exception){
                         if (e is CancellationException) throw e
@@ -285,7 +287,7 @@ class FormatSelectionBottomSheetDialog(
                             refreshBtn.isEnabled = true
                             filterBtn.isEnabled = true
                             okBtn.isEnabled = true
-                            refreshBtn.text = getString(R.string.update)
+                            refreshBtn.text = ""
                             recyclerView.isVisible = true
                             shimmers.visibility = View.GONE
                             shimmers.stopShimmer()

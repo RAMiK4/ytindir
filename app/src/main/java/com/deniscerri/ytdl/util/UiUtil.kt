@@ -2415,7 +2415,7 @@ object UiUtil {
             myTemplatesView.isVisible = true
         }
 
-        view.findViewById<MaterialCardView>(R.id.filename_template_preview).isVisible = itemContext != null
+        view.findViewById<MaterialCardView>(R.id.filename_template_preview).isVisible = itemContext != null && ytdlpViewModel != null
         val previewTemplateBtn = view.findViewById<MaterialButton>(R.id.filename_template_preview_btn)
         val previewTemplateLoading = view.findViewById<ProgressBar>(R.id.filename_template_preview_loading)
         val previewTemplateText = view.findViewById<TextView>(R.id.filename_template_preview_text)
@@ -2427,7 +2427,9 @@ object UiUtil {
             previewTemplateBtn.isVisible = false
 
             previewJob = CoroutineScope(Dispatchers.IO).launch {
-                val preview = ytdlpViewModel!!.getFilenameTemplatePreview(itemContext!!, editText.text.toString())
+                val preview = runCatching {
+                    ytdlpViewModel!!.getFilenameTemplatePreview(itemContext!!, editText.text.toString())
+                }.getOrElse { it.message.orEmpty() }
                 if (isActive) {
                     withContext(Dispatchers.Main) {
                         previewTemplateLoading.isVisible = false
@@ -2475,7 +2477,7 @@ object UiUtil {
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        if (currentFilename.isNotBlank() && itemContext != null) {
+        if (currentFilename.isNotBlank() && itemContext != null && ytdlpViewModel != null) {
             previewTemplateBtn.isVisible = true
             previewTemplateBtn.performClick()
         }

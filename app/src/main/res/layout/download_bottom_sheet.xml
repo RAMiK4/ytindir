@@ -39,10 +39,10 @@
                 <!-- the video's cover with its length -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/download_thumb_card"
-                    android:layout_width="300dp"
-                    android:layout_height="169dp"
+                    android:layout_width="264dp"
+                    android:layout_height="149dp"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="14dp"
                     android:visibility="gone"
                     app:cardBackgroundColor="@color/ytindir_no_thumbnail"
                     app:cardCornerRadius="22dp"
@@ -78,7 +78,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginHorizontal="24dp"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="12dp"
                     android:visibility="gone">
 
                     <TextView
@@ -88,7 +88,8 @@
                         android:gravity="center"
                         android:maxLines="2"
                         android:text="@string/loading"
-                        android:textAppearance="@style/YTindir.Glass.Title" />
+                        android:textAppearance="@style/YTindir.Glass.Title"
+                        android:textSize="17sp" />
 
                 </com.facebook.shimmer.ShimmerFrameLayout>
 
@@ -98,13 +99,14 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginHorizontal="24dp"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="12dp"
                     android:background="?attr/selectableItemBackground"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:maxLines="2"
                     android:text="@string/download"
-                    android:textAppearance="@style/YTindir.Glass.Title" />
+                    android:textAppearance="@style/YTindir.Glass.Title"
+                    android:textSize="17sp" />
 
                 <com.facebook.shimmer.ShimmerFrameLayout
                     android:id="@+id/shimmer_loading_subtitle"
@@ -140,9 +142,9 @@
                 <com.google.android.material.tabs.TabLayout
                     android:id="@+id/download_tablayout"
                     android:layout_width="280dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_glass_pill"
                     app:tabGravity="fill"
                     app:tabIconTint="@color/glass_tab_text"
@@ -214,8 +216,8 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="18dp">
+            android:paddingTop="6dp"
+            android:paddingBottom="14dp">
 
             <!-- the tab's file type (MP4, MP3...): a tap shows the others -->
             <com.google.android.material.button.MaterialButton

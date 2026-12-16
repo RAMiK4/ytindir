@@ -538,15 +538,6 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
             }
         }
 
-        lifecycleScope.launch {
-            formatViewModel.noFreeSpace.collectLatest {
-                if (it != null) {
-                    val snack = Snackbar.make(view, it, Snackbar.LENGTH_INDEFINITE)
-                    snack.setTextMaxLines(10)
-                    snack.show()
-                }
-            }
-        }
     }
 
     @SuppressLint("RestrictedApi")
@@ -600,14 +591,14 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                 File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
             freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
             if (free == "?") freeSpace.visibility = View.GONE
-            view?.findViewById<TextView>(R.id.folder_line)?.text = GlassCard.folderLine(downloadItem.downloadPath)
+            refreshGlass()
 
         }
     }
 
     /** YTindir: the chosen format or its size changed: the free space check and the card */
-    private fun onFormatChanged(filesize: Long) {
-        formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+    private fun onFormatChanged(@Suppress("UNUSED_PARAMETER") filesize: Long) {
+        // (the free space warning is on the folder line now, see refreshGlass)
         refreshGlass()
     }
 
@@ -625,6 +616,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
             GlassCard.formatLine(context, GlassCard.audioFormatParts(context, downloadItem))
         refreshToggles()
         formatViewModel.setSelectedSize(DownloadType.audio, size)
+        GlassCard.bindFolderLine(view.findViewById(R.id.folder_line), downloadItem.downloadPath, size)
         val chosen = GlassCard.chosenContainer(context, downloadItem)
         val containerField = view.findViewById<TextInputLayout>(R.id.downloadContainer)
         formatViewModel.setSelectedContainer(DownloadType.audio, FormatViewModel.ContainerState(

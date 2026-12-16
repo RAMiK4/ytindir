@@ -825,5 +825,7 @@
     <string name="download_card_sponsor">Sponsor</string>
     <string name="download_card_commands">Comandos</string>
     <string name="download_card_incognito">Incógnito</string>
+    <string name="download_card_videos">Vídeos</string>
     <string name="download_card_container_locked">Recortar y el modo de compatibilidad fijan el tipo de archivo</string>
+    <string name="download_card_no_space">No hay espacio suficiente · %1$s libres</string>
 </resources>

@@ -833,5 +833,7 @@
     <string name="download_card_sponsor">Sponsor</string>
     <string name="download_card_commands">Komutlar</string>
     <string name="download_card_incognito">Gizli</string>
+    <string name="download_card_videos">Videolar</string>
     <string name="download_card_container_locked">Kırpma ve uyumluluk modu dosya türünü sabit tutar</string>
+    <string name="download_card_no_space">Yer yetmiyor · %1$s boş</string>
 </resources>

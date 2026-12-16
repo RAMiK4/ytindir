@@ -179,7 +179,7 @@ object GlassCard {
      * The video tab's line, everything about the chosen format:
      * "1920×1080 · 60 fps · H.264 · 3.1 Mbps · AAC 128 kbps"
      */
-    fun videoFormatParts(context: Context, item: DownloadItem, audioFormats: List<Format>): List<String> {
+    fun videoFormatParts(context: Context, item: DownloadItem, audioFormats: List<Format>): List<List<String>> {
         val format = item.format
         val parts = mutableListOf<String>()
         when {
@@ -203,18 +203,22 @@ object GlassCard {
             }
             else -> noteLabel(context, format.format_note)?.let { parts.add(it) }
         }
+        // the sound on a line of its own
+        val sound = mutableListOf<String>()
         when {
-            item.videoPreferences.removeAudio -> parts.add(context.getString(R.string.download_card_no_audio))
+            item.videoPreferences.removeAudio -> sound.add(context.getString(R.string.download_card_no_audio))
             audioFormats.isNotEmpty() -> {
                 val audio = audioFormats.first()
-                listOfNotNull(audioCodecName(audio.acodec), bitrateLabel(audio)).joinToString(" ")
-                    .takeIf { it.isNotBlank() }?.let { parts.add(it) }
+                audioCodecName(audio.acodec)?.let { sound.add(it) }
+                bitrateLabel(audio)?.let { sound.add(it) }
+                sampleRateLabel(audio)?.let { sound.add(it) }
+                if (audioFormats.size > 1) sound.add("+${audioFormats.size - 1}")
             }
             !isGeneric(format) && isVideo(format) -> audioCodecName(format.acodec)?.let {
-                parts.add(context.getString(R.string.download_card_audio_codec, it))
+                sound.add(context.getString(R.string.download_card_audio_codec, it))
             }
         }
-        return parts
+        return listOf(parts, sound).filter { it.isNotEmpty() }
     }
 
     /** the file types a codec is kept in when nothing converts it */
@@ -267,8 +271,11 @@ object GlassCard {
     }
 
     /** the parts, then "All formats ›" in the text's own colour, bold */
-    fun formatLine(context: Context, parts: List<String>): CharSequence {
-        val text = SpannableStringBuilder(parts.joinToString(" · "))
+    fun formatLine(context: Context, parts: List<String>): CharSequence = formatLines(context, listOf(parts))
+
+    /** a line for each list of parts (the picture, the sound), then "All formats ›" */
+    fun formatLines(context: Context, lines: List<List<String>>): CharSequence {
+        val text = SpannableStringBuilder(lines.filter { it.isNotEmpty() }.joinToString("\n") { it.joinToString(" · ") })
         // "All formats ›" on a line of its own, never broken
         if (text.isNotEmpty()) text.append("\n")
         val start = text.length
@@ -283,6 +290,28 @@ object GlassCard {
     fun folderLine(downloadPath: String): String {
         val path = FileUtil.formatPath(downloadPath)
         return path.removePrefix("/storage/emulated/0/").removePrefix("/storage/emulated/0").ifBlank { path }
+    }
+
+    /**
+     * The folder line: the folder with a pencil, and under it, in red, a warning when what downloads
+     * ([size]) is bigger than the space left there (it goes when a smaller choice is made)
+     */
+    fun bindFolderLine(textView: TextView, downloadPath: String, size: Long) {
+        val context = textView.context
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val free = if (size > 10L && prefs.getBoolean("check_available_storage", true)) {
+            runCatching { java.io.File(FileUtil.formatPath(downloadPath)).freeSpace }.getOrDefault(0L)
+        } else 0L
+        val text = SpannableStringBuilder(folderLine(downloadPath))
+        if (free >= 10L && size > free) {
+            text.append("\n")
+            val start = text.length
+            text.append(context.getString(R.string.download_card_no_space, FileUtil.convertFileSize(free)))
+            text.setSpan(ForegroundColorSpan(ContextCompat.getColor(context, R.color.ytindir_red)), start, text.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        textView.text = text
     }
 
     /**
@@ -430,7 +459,12 @@ object GlassCard {
         templateField.editText?.setText(item.customFileNameTemplate)
         templateField.setEndIconOnClickListener {
             val current = templateField.editText?.text?.toString().orEmpty()
-            UiUtil.showFilenameTemplateDialog(activity, current, itemContext = item) { chosen ->
+            // (the preview of the name needs yt-dlp's view model: without it the dialog crashed)
+            val ytdlp = (activity as? androidx.fragment.app.FragmentActivity)?.let {
+                androidx.lifecycle.ViewModelProvider(it)[com.deniscerri.ytdl.database.viewmodel.YTDLPViewModel::class.java]
+            }
+            UiUtil.showFilenameTemplateDialog(activity, current, ytdlpViewModel = ytdlp,
+                itemContext = item.takeIf { ytdlp != null }) { chosen ->
                 templateField.editText?.setText(chosen)
             }
         }
@@ -515,13 +549,18 @@ object GlassCard {
             else -> {
                 quality = audioCodecName(format.acodec)?.uppercase() ?: container ?: format.format_id
                 badge = QuickFormats.kbps(format)?.let { "${it}K" }
+                // the codec and bitrate on top, as for the videos; the language (from the note) below
                 val note = QuickFormats.audioNoteLabel(format.format_note)
-                    .replace(Regex("(?i)audio only,?\\s*"), "").trim().trim(',').trim()
-                title = note.ifBlank { listOfNotNull(audioCodecName(format.acodec), bitrateLabel(format)).joinToString(" · ") }
+                    .replace(Regex("(?i)audio only,?\\s*"), "")
+                    .replace(Regex("(?i)\\s*\\(default\\)"), "")
+                    .replace(Regex("(?i),?\\s*\\bhigh\\b"), "")
+                    .trim().trim(',').trim()
+                title = listOfNotNull(audioCodecName(format.acodec), bitrateLabel(format)).joinToString(" · ")
+                    .ifBlank { note }
                 container?.let { detail.add(it) }
-                if (note.isNotBlank()) bitrateLabel(format)?.let { detail.add(it) }
                 sampleRateLabel(format)?.let { detail.add(it) }
-                format.lang?.takeIf { it.isNotBlank() }?.let { detail.add(it) }
+                if (note.isNotBlank() && note != title) detail.add(note)
+                else format.lang?.takeIf { it.isNotBlank() }?.let { detail.add(it) }
                 detail.add("id ${format.format_id}")
             }
         }
@@ -548,7 +587,7 @@ object GlassCard {
      * index in [containers] (the first one is the default)
      */
     fun showContainerMenu(anchor: View, containers: List<String>, current: String, picked: (Int) -> Unit) {
-        val context = anchor.context
+        val context = androidx.appcompat.view.ContextThemeWrapper(anchor.context, R.style.ThemeOverlay_YTindir_GlassPopup)
         val default = context.getString(R.string.defaultValue)
         val chosen = current.ifBlank { default }
         val menu = androidx.appcompat.widget.PopupMenu(context, anchor, android.view.Gravity.TOP)

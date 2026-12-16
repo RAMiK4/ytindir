@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -32,17 +34,20 @@ import jp.wasabeef.picasso.transformations.BlurTransformation
 class GlassBackdrop(private val context: Context) : Drawable() {
 
     private val density = context.resources.displayMetrics.density
-    private val glowHeight = 460 * density
+    private val glowHeight = 520 * density
     private val radius = 28 * density
     private val background = ContextCompat.getColor(context, R.color.glass_sheet_bg)
     private val scrimTop = ContextCompat.getColor(context, R.color.glass_scrim_top)
     private val scrimMid = ContextCompat.getColor(context, R.color.glass_scrim_mid)
-    private val glowAlpha = if (MaterialColors.isColorLight(background)) 0.75f else 0.9f
+    private val glowAlpha = if (MaterialColors.isColorLight(background)) 0.8f else 1f
 
     private val clip = Path()
     private val glowRect = RectF()
     private val src = Rect()
-    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    // the blur greys the colours out: a little more colour gives the glass its glow back
+    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(1.6f) })
+    }
     private val scrimPaint = Paint()
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background }
 
@@ -113,7 +118,7 @@ class GlassBackdrop(private val context: Context) : Drawable() {
         glowRect.set(0f, 0f, w, glow)
         scrimPaint.shader = LinearGradient(0f, 0f, 0f, glow,
             // the card's own colour well before the glow's end: no edge to see under the tabs
-            intArrayOf(scrimTop, scrimMid, background, background), floatArrayOf(0f, 0.42f, 0.86f, 1f), Shader.TileMode.CLAMP)
+            intArrayOf(scrimTop, scrimMid, background, background), floatArrayOf(0f, 0.5f, 0.92f, 1f), Shader.TileMode.CLAMP)
     }
 
     override fun draw(canvas: Canvas) {

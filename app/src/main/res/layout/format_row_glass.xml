@@ -25,15 +25,19 @@
         android:layout_height="wrap_content"
         android:duplicateParentState="true"
         android:gravity="center_vertical"
-        android:minHeight="62dp"
+        android:minHeight="58dp"
         android:orientation="horizontal"
         android:paddingHorizontal="14dp"
-        android:paddingVertical="9dp">
+        android:paddingVertical="8dp">
 
+        <!-- the quality: as wide as it needs (never under the details), at least the usual width so
+             the details of the rows line up -->
         <LinearLayout
-            android:layout_width="68dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
             android:duplicateParentState="true"
+            android:minWidth="58dp"
             android:orientation="vertical">
 
             <TextView
@@ -44,7 +48,7 @@
                 android:maxLines="1"
                 android:textAppearance="@style/YTindir.Glass.CapsuleLabel"
                 android:textColor="@color/glass_text"
-                android:textSize="20sp" />
+                android:textSize="19sp" />
 
             <TextView
                 android:id="@+id/row_badge"
@@ -63,7 +67,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="8dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
 

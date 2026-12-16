@@ -168,11 +168,28 @@
         <item name="rippleColor">@color/glass_stroke</item>
     </style>
     <style name="YTindir.Glass.PillButton.Green">
-        <item name="backgroundTint">@color/ytindir_green</item>
-        <item name="strokeColor">@color/ytindir_green</item>
-        <item name="iconTint">@color/ytindir_dark</item>
-        <item name="android:textColor">@color/ytindir_dark</item>
+        <item name="backgroundTint">@color/glass_green_button_bg</item>
+        <item name="strokeColor">@color/glass_green_button_stroke</item>
+        <item name="iconTint">@color/glass_green_button_text</item>
+        <item name="android:textColor">@color/glass_green_button_text</item>
         <item name="rippleColor">#33000000</item>
+    </style>
+    <!-- the glass card's menus: its own surface, not the theme's tinted one -->
+    <style name="ThemeOverlay.YTindir.GlassPopup" parent="">
+        <item name="popupMenuStyle">@style/YTindir.Glass.PopupMenu</item>
+        <item name="colorControlActivated">@color/ytindir_green</item>
+        <item name="colorControlNormal">@color/glass_text_muted</item>
+        <item name="android:textColorPrimary">@color/glass_text</item>
+        <item name="textAppearanceLargePopupMenu">@style/YTindir.Glass.PopupText</item>
+        <item name="textAppearanceSmallPopupMenu">@style/YTindir.Glass.PopupText</item>
+    </style>
+    <style name="YTindir.Glass.PopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_glass_popup</item>
+        <item name="android:popupElevation">10dp</item>
+    </style>
+    <style name="YTindir.Glass.PopupText" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textColor">@color/glass_text</item>
+        <item name="android:textStyle">bold</item>
     </style>
     <style name="YTindir.Glass.Chip" parent="Widget.Material3.Chip.Assist">
         <item name="chipBackgroundColor">@color/glass_fill</item>
@@ -186,9 +203,33 @@
         <item name="rippleColor">@color/glass_stroke</item>
     </style>
     <style name="YTindir.Glass.Chip.Filter" parent="Widget.Material3.Chip.Filter">
-        <item name="chipStrokeColor">@color/glass_stroke</item>
+        <item name="chipBackgroundColor">@color/glass_row_bg</item>
+        <item name="android:textColor">@color/glass_text</item>
+        <item name="checkedIconTint">@color/ytindir_green</item>
+        <item name="rippleColor">@color/glass_stroke</item>
+        <item name="chipStrokeColor">@color/glass_row_stroke</item>
         <item name="chipStrokeWidth">1dp</item>
         <item name="chipMinHeight">40dp</item>
         <item name="shapeAppearance">@style/YTindir.Shape.Pill</item>
+    </style>
+    <!-- the glass panels' text fields (cut, crop): round corners, a green frame when typed in -->
+    <style name="YTindir.Glass.Field" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="shapeAppearanceOverlay">@style/YTindir.Shape.Field</item>
+        <item name="boxStrokeColor">@color/glass_field_stroke</item>
+        <item name="hintTextColor">@color/ytindir_green</item>
+        <item name="endIconTint">@color/glass_text_muted</item>
+    </style>
+    <style name="YTindir.Glass.Field.Dense" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="shapeAppearanceOverlay">@style/YTindir.Shape.Field</item>
+        <item name="boxStrokeColor">@color/glass_field_stroke</item>
+        <item name="hintTextColor">@color/ytindir_green</item>
+    </style>
+    <!-- a group's name in the glass panels ("Aspect ratio") -->
+    <style name="YTindir.Glass.Label" parent="">
+        <item name="android:textColor">@color/glass_text_muted</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textAllCaps">true</item>
     </style>
 </resources>

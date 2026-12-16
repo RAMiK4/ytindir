@@ -204,6 +204,10 @@ object QuickFormats {
         return candidates.sortedWith(
             compareBy<Format> { codecRank(it) }
                 .thenBy { if (it.isHdr()) 1 else 0 }
+                // a plain stream before HLS (its size is only a guess from the bitrate, sound included:
+                // a 4 hour 720p showed bigger than the 1080p) and before one with sound in it
+                .thenBy { if (isHls(it)) 1 else 0 }
+                .thenBy { if (it.acodec.isBlank() || it.acodec == "none") 0 else 1 }
                 .thenByDescending { it.fpsValue() }
                 .thenBy { if (it.filesize > 0) 0 else 1 }
                 .thenByDescending { it.tbrValue() }
@@ -268,16 +272,32 @@ object QuickFormats {
     private val MEDIUM_NOTE = Regex("[,\\s]*\\bmedium\\b", RegexOption.IGNORE_CASE)
 
     /**
-     * The "All formats" list without the poor ones: low quality audio and videos below 360p,
-     * as long as the link has better ones (a link with nothing else keeps them).
+     * The "All formats" list without the poor ones: low quality audio, videos below 240p, and the sound
+     * streams that only YouTube's HLS has (MP4 with no codec or size known, one for every language), as
+     * long as the link has better ones (a link with nothing else keeps them).
      */
     fun withoutLowQualities(formats: List<Format>): List<Format> {
         // low quality, and YouTube's DRC copies (the same audio with its loudness evened out)
         val lowAudio: (Format) -> Boolean = { it.isAudio() && (LOW_AUDIO_NOTE.containsMatchIn(it.format_note) || isDrc(it)) }
-        val lowVideo: (Format) -> Boolean = { f -> f.isVideo() && (heightOf(f)?.let { it < 360 } ?: false) }
+        val lowVideo: (Format) -> Boolean = { f -> f.isVideo() && (heightOf(f)?.let { it < 240 } ?: false) }
         val keepLowAudio = formats.none { it.isAudio() && !lowAudio(it) }
-        val keepLowVideo = formats.none { it.isVideo() && (heightOf(it)?.let { h -> h >= 360 } ?: false) }
-        return formats.filter { f -> !(lowAudio(f) && !keepLowAudio) && !(lowVideo(f) && !keepLowVideo) }
+        val keepLowVideo = formats.none { it.isVideo() && (heightOf(it)?.let { h -> h >= 240 } ?: false) }
+        val realAudio = formats.any { (it.acodec.startsWith("opus") || it.acodec.startsWith("mp4a")) && !it.isVideo() }
+        return formats.filter { f ->
+            !(lowAudio(f) && !keepLowAudio) && !(lowVideo(f) && !keepLowVideo) && !(realAudio && isHlsAudio(f))
+        }
+    }
+
+    /** a stream read from an HLS playlist (m3u8) */
+    fun isHls(format: Format): Boolean = format.url?.contains("m3u8", ignoreCase = true) == true ||
+        format.url?.contains("/manifest/hls", ignoreCase = true) == true || format.format_id.startsWith("hls", true)
+
+    /** YouTube's HLS sound streams (233, 234-12...): no codec and no size known, an MP4 for every language */
+    fun isHlsAudio(format: Format): Boolean {
+        if (format.isVideo()) return false
+        val unknownCodec = format.acodec.isBlank() || format.acodec == "none" || format.acodec == "unknown"
+        return format.format_id.substringBefore("-") in setOf("233", "234") ||
+            (unknownCodec && format.container.equals("mp4", true) && format.filesize <= 0L)
     }
 
     private val DRC_NOTE = Regex("\\bDRC\\b", RegexOption.IGNORE_CASE)

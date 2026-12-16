@@ -206,7 +206,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 // YTindir: the whole card on the screen in every tab, down to the link at the bottom,
                 // instead of a card cut at the peek height that has to be pulled up; a swipe down closes it
                 behavior.skipCollapsed = true
+                // ...never over the app's top bar: the YTindir logo stays in sight above the card, and a
+                // long card scrolls inside
+                behavior.maxHeight = FloatingNavUtil.glassSheetMaxHeight(requireActivity())
                 behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                (view.parent as? View)?.requestLayout()
             }
         }
 

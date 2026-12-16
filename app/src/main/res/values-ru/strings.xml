@@ -848,5 +848,7 @@
     <string name="download_card_sponsor">Спонсор</string>
     <string name="download_card_commands">Команды</string>
     <string name="download_card_incognito">Инкогнито</string>
+    <string name="download_card_videos">Видео</string>
     <string name="download_card_container_locked">Обрезка и режим совместимости фиксируют тип файла</string>
+    <string name="download_card_no_space">Недостаточно места · свободно %1$s</string>
 </resources>

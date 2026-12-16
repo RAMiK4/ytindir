@@ -224,6 +224,13 @@ object FloatingNavUtil {
             }
         }
         dialog?.window?.navigationBarColor = color
+        // under the app's top bar, as the download card
+        runCatching {
+            val activity = dialog?.ownerActivity ?: return@runCatching
+            val behavior = com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheet)
+            behavior.maxHeight = glassSheetMaxHeight(activity)
+            sheet.requestLayout()
+        }
     }
 
     /**
@@ -303,4 +310,19 @@ object FloatingNavUtil {
 
     private fun dp(context: android.content.Context, value: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), context.resources.displayMetrics).toInt()
+
+    /**
+     * YTindir: the tallest a glass card gets: the screen without the status bar and the app's top bar
+     * (its logo stays in sight over the card)
+     */
+    fun glassSheetMaxHeight(activity: android.app.Activity): Int {
+        val density = activity.resources.displayMetrics.density
+        val window = activity.window.decorView
+        val insets = androidx.core.view.ViewCompat.getRootWindowInsets(window)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        val screen = window.height.takeIf { it > 0 } ?: activity.resources.displayMetrics.heightPixels
+        val top = insets?.top ?: (24 * density).toInt()
+        val bottom = insets?.bottom ?: 0
+        return (screen - top - bottom - (72 * density).toInt()).coerceAtLeast((320 * density).toInt())
+    }
 }
