@@ -160,16 +160,27 @@ object ThemeUtil {
     }
 
     /**
-     * Get the styled app name
+     * YTindir: the logo, "YTindir" drawn by [LogoSpan]: the icon's mark (when [withMark]: not next to the app icon
+     * itself), "YT" with the icon's gradient in the accent and "indir" in the text colour
      */
-    fun getStyledAppName(context: Context): Spanned {
-        // YTindir logo: "YT" in the accent colour, set in the YTindir logo font
-        val colorPrimary = getThemeColor(context, androidx.appcompat.R.attr.colorPrimary)
-        val text = SpannableStringBuilder("YTindir")
-        text.setSpan(ForegroundColorSpan(colorPrimary), 0, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        getDisplayTypeface(context)?.let {
-            text.setSpan(DisplayTypefaceSpan(it), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    fun getStyledAppName(context: Context, withMark: Boolean = true): Spanned {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val accent = prefs.getString("theme_accent", ACCENT_MODERN)
+        val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val (start, end) = when {
+            accent == "Default" && DynamicColors.isDynamicColorAvailable() ->
+                getThemeColor(context, androidx.appcompat.R.attr.colorPrimary) to
+                    getThemeColor(context, com.google.android.material.R.attr.colorTertiary)
+            accent == ACCENT_MODERN_RED -> if (night) 0xFFFF0040.toInt() to 0xFFFF7A45.toInt()
+                else 0xFFE6003A.toInt() to 0xFFFF5A1F.toInt()
+            else -> if (night) 0xFF00E686.toInt() to 0xFF19C6FF.toInt()
+                else 0xFF00A862.toInt() to 0xFF0095C8.toInt()
         }
+        val regular = runCatching { ResourcesCompat.getFont(context, R.font.oswald_regular) }.getOrNull()
+        val text = SpannableStringBuilder("YTindir")
+        text.setSpan(LogoSpan(getDisplayTypeface(context), regular, start, end, glow = night, withMark = withMark),
+            0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return text
     }
 

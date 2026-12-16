@@ -24,6 +24,8 @@ class FormatAdapter(onItemClickListener: OnItemClickListener, activity: Activity
     var selectedVideoFormat: Format? = null
     val selectedAudioFormats: MutableList<Format> = mutableListOf()
     private var canMultiSelectAudio: Boolean = false
+    /** YTindir: a tap chooses the row and OK (or a second tap) takes it, like the video and audio list */
+    var tapToSelect: Boolean = false
     private var formats: MutableList<FormatRecyclerView?> = mutableListOf()
 
 
@@ -98,7 +100,13 @@ class FormatAdapter(onItemClickListener: OnItemClickListener, activity: Activity
 
         card.setOnClickListener {
             if (!canMultiSelectAudio) {
-                onItemClickListener.onItemSelect(item, null)
+                if (tapToSelect && !card.isChecked) {
+                    selectedVideoFormat = item
+                    selectedAudioFormats.clear()
+                    notifyDataSetChanged()
+                } else {
+                    onItemClickListener.onItemSelect(item, null)
+                }
             }else {
                 if (item.isVideo()) {
                     if (card.isChecked) {

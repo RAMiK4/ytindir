@@ -271,9 +271,9 @@
                 android:letterSpacing="0.01"
                 app:backgroundTint="?attr/ytindirAccent"
                 app:cornerRadius="28dp"
-                app:icon="@drawable/ic_down"
+                app:icon="@drawable/ic_download_button"
                 app:iconGravity="textStart"
-                app:iconSize="22dp"
+                app:iconSize="25dp"
                 app:iconTint="@color/ytindir_dark"
                 app:rippleColor="#33000000" />
 

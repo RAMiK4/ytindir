@@ -821,7 +821,7 @@
     <string name="download_card_incognito">Incognito</string>
     <string name="download_card_videos">Videos</string>
     <string name="accent_modern">Modern</string>
-    <string name="accent_modern_red">Modern · Red</string>
+    <string name="accent_modern_red">Modern Red</string>
     <string name="accent_classic">Classic</string>
     <string name="download_card_container_locked">Crop and compatibility mode keep the file type</string>
     <string name="download_card_no_space">Not enough space · %1$s free</string>

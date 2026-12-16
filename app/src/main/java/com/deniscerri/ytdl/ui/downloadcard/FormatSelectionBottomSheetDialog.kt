@@ -139,6 +139,7 @@ class FormatSelectionBottomSheetDialog(
                     this@FormatSelectionBottomSheetDialog.dismiss()
                 }
                 adapter.setCanMultiSelectAudio(formatViewModel.canMultiSelectAudio.value)
+                adapter.tapToSelect = _listener != null
                 // YTindir: the card's choice is chosen in the list too (the video and its audio, or the audio)
                 if (!preselected) {
                     preselected = true
@@ -176,7 +177,8 @@ class FormatSelectionBottomSheetDialog(
 
         lifecycleScope.launch {
             formatViewModel.canMultiSelectAudio.collectLatest {
-                okBtn.isVisible = it
+                // YTindir: OK for one item's list always (audio too), not only for a video with separate audio
+                okBtn.isVisible = it || _listener != null
                 canMultiSelectAudio = it
             }
         }
@@ -432,6 +434,13 @@ class FormatSelectionBottomSheetDialog(
     }
 
     private fun returnFormats(){
+        if (_listener != null && !canMultiSelectAudio) {
+            // one format (audio, or a video with its own audio): the chosen row, when it is in the list
+            val chosen = adapter.selectedVideoFormat ?: return
+            val listed = formats.mapNotNull { it.format }.firstOrNull { it.format_id == chosen.format_id } ?: return
+            listener.onFormatClick(FormatTuple(listed, null))
+            return
+        }
         if (_listener != null){
             //simple video format selection
             listener.onFormatClick(FormatTuple(adapter.selectedVideoFormat, adapter.selectedAudioFormats.ifEmpty {

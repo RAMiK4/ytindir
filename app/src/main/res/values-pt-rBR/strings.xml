@@ -833,7 +833,7 @@
     <string name="download_card_incognito">Anônimo</string>
     <string name="download_card_videos">Vídeos</string>
     <string name="accent_modern">Moderno</string>
-    <string name="accent_modern_red">Moderno · Vermelho</string>
+    <string name="accent_modern_red">Moderno Vermelho</string>
     <string name="accent_classic">Clássico</string>
     <string name="download_card_container_locked">Cortar a imagem e o modo de compatibilidade fixam o tipo de arquivo</string>
     <string name="download_card_no_space">Espaço insuficiente · %1$s livres</string>

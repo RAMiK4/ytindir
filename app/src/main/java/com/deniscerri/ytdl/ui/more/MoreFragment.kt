@@ -65,7 +65,7 @@ class MoreFragment : Fragment() {
         terminateApp = view.findViewById(R.id.terminate)
         settings = view.findViewById(R.id.settings)
 
-        view.findViewById<TextView>(R.id.app_title).text = ThemeUtil.getStyledAppName(requireContext())
+        view.findViewById<TextView>(R.id.app_title).text = ThemeUtil.getStyledAppName(requireContext(), withMark = false)
         view.findViewById<TextView>(R.id.app_version).text = "${getString(R.string.version)} ${BuildConfig.VERSION_NAME}"
 
         var showingTerminal = false
