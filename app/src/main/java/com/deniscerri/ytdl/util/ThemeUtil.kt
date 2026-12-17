@@ -23,6 +23,7 @@ import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.MainActivity
 import com.deniscerri.ytdl.R
 import com.google.android.material.color.DynamicColors
+import kotlin.math.roundToInt
 
 
 object ThemeUtil {
@@ -181,6 +182,17 @@ object ThemeUtil {
         text.setSpan(LogoSpan(getDisplayTypeface(context), regular, start, end, glow = night, withMark = withMark),
             0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return text
+    }
+
+    /**
+     * YTindir: the empty width on each side of the logo of [getStyledAppName] at [textSize] px (0 without the glow,
+     * in the light theme): pull the logo back by it to line its letters up with what is above or below them.
+     */
+    fun logoGlowPad(context: Context, textSize: Float): Int {
+        val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        if (!night) return 0
+        return LogoSpan.glowPad(LogoSpan.capHeight(getDisplayTypeface(context), textSize)).roundToInt()
     }
 
     /**

@@ -780,6 +780,8 @@
     <string name="discard_card_message_nothing">Nothing has been downloaded yet.</string>
     <string name="discard_card_close">Close</string>
     <string name="discard_card_keep">Keep editing</string>
+    <string name="discard_cut_title">Leave without cutting?</string>
+    <string name="discard_cut_message">The start and end you chose haven\'t been cut yet. Tap Cut to keep them.</string>
     <string name="audio_from_video_quality">Audio downloads from video-only sites</string>
     <string name="audio_from_video_quality_summary">On sites with no separate audio (like Rutube), audio is taken from a video. A small video means a much smaller download</string>
     <string name="audio_from_video_smallest">From the smallest video (144p/240p)</string>

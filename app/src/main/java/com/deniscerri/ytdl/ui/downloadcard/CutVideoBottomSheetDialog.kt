@@ -119,6 +119,39 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         super.onCreate(savedInstanceState)
     }
 
+    /**
+     * YTindir: a swipe down, a tap outside or Back (all of them cancel()) while a range is chosen but not cut
+     * yet asks first, so the chosen start and end aren't lost by accident.
+     */
+    private inner class GuardedDialog : com.google.android.material.bottomsheet.BottomSheetDialog(requireContext(), theme) {
+        private var asking = false
+        override fun cancel() {
+            if (!hasUncutRange()) {
+                super.cancel()
+                return
+            }
+            // a swipe hid the sheet: back up while the question is asked
+            behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            if (asking) return
+            asking = true
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.discard_cut_title)
+                .setMessage(R.string.discard_cut_message)
+                .setPositiveButton(R.string.discard_card_close) { _, _ -> closeAnyway() }
+                .setNegativeButton(R.string.discard_card_keep, null)
+                .setOnDismissListener { asking = false }
+                .show()
+        }
+        fun closeAnyway() = super.cancel()
+    }
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog = GuardedDialog()
+
+    /** a start or end chosen on the cut screen that hasn't been made a cut with the Cut button */
+    private fun hasUncutRange(): Boolean = runCatching {
+        cutSection.isVisible && okBtn.isEnabled
+    }.getOrDefault(false)
+
 
     @SuppressLint("RestrictedApi", "SetTextI18n")
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)

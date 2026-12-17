@@ -1,6 +1,14 @@
 package com.deniscerri.ytdl.ui.more
 
 import android.content.Intent
+import android.graphics.drawable.LayerDrawable
+import androidx.core.content.ContextCompat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import androidx.core.view.children
+import androidx.core.widget.TextViewCompat
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -65,8 +73,19 @@ class MoreFragment : Fragment() {
         terminateApp = view.findViewById(R.id.terminate)
         settings = view.findViewById(R.id.settings)
 
-        view.findViewById<TextView>(R.id.app_title).text = ThemeUtil.getStyledAppName(requireContext(), withMark = false)
+        val title = view.findViewById<TextView>(R.id.app_title)
+        title.text = ThemeUtil.getStyledAppName(requireContext(), withMark = false)
         view.findViewById<TextView>(R.id.app_version).text = "${getString(R.string.version)} ${BuildConfig.VERSION_NAME}"
+        // the logo has room for its glow on each side (dark theme): its letters, and the version pill under
+        // them, keep the 16dp from the icon
+        val glowPad = ThemeUtil.logoGlowPad(requireContext(), title.textSize)
+        if (glowPad > 0) {
+            val column = view.findViewById<View>(R.id.app_title_column)
+            (column.layoutParams as ViewGroup.MarginLayoutParams).marginStart =
+                (16 * resources.displayMetrics.density).toInt() - glowPad
+            (view.findViewById<View>(R.id.app_version).layoutParams as ViewGroup.MarginLayoutParams).marginStart = glowPad
+        }
+        if (ThemeUtil.isModern(requireContext())) styleModernRows(view)
 
         var showingTerminal = false
         var showingDownloads = false
@@ -131,6 +150,52 @@ class MoreFragment : Fragment() {
             startActivity(intent)
         }
 
+    }
+
+    /**
+     * YTindir Modern: the rows like the settings rows: each icon in a round glass circle and the text in the
+     * glass colours, on cards a step above the background (8% / 92%) with no edge, split by lines of the
+     * background's own colour.
+     */
+    private fun styleModernRows(root: View) {
+        val context = requireContext()
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val background = MaterialColors.getColor(root, android.R.attr.colorBackground)
+        val text = ContextCompat.getColor(context, R.color.glass_text)
+        val error = MaterialColors.getColor(root, androidx.appcompat.R.attr.colorError)
+
+        listOf(downloads, downloadQueue, cookies, logs, terminal, settings, terminateApp).forEach { row ->
+            val icon = row.compoundDrawablesRelative[0]?.mutate() ?: return@forEach
+            val tint = if (row === terminateApp) error else text
+            // a colour filter: the TextView clears the tint of its drawables (and their layers') itself
+            icon.colorFilter = PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN)
+            val circle = ContextCompat.getDrawable(context, R.drawable.bg_glass_circle)!!.mutate()
+            val layers = LayerDrawable(arrayOf(circle, icon)).apply {
+                setLayerInset(1, dp(9), dp(9), dp(9), dp(9))
+            }
+            layers.setBounds(0, 0, dp(40), dp(40))
+            TextViewCompat.setCompoundDrawableTintList(row, null)
+            row.setCompoundDrawablesRelative(layers, null, null, null)
+            row.compoundDrawablePadding = dp(16)
+            row.minHeight = dp(64)
+            row.setPaddingRelative(dp(16), dp(8), dp(16), dp(8))
+            row.setTextColor(if (row === terminateApp) error else text)
+        }
+
+        fun style(group: ViewGroup) {
+            (group.parent as? MaterialCardView)?.apply {
+                setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow))
+                strokeWidth = 0
+            }
+            group.children.filter { it !is TextView }.forEach { divider ->
+                divider.setBackgroundColor(background)
+                divider.alpha = 1f
+                (divider.layoutParams as ViewGroup.MarginLayoutParams).marginStart = dp(16 + 40 + 16)
+            }
+        }
+        style(downloads.parent as ViewGroup)
+        style(settings.parent as ViewGroup)
     }
 
     fun showTerminateConfirmationDialog(skipPreference: Boolean = false) {

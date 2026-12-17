@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- YTindir: yüzen cam alt menü ve liste kartları -->
 <resources>
-    <color name="ytindr_nav_bg">#E6FFFFFF</color>
+    <color name="ytindr_nav_bg">#E6EBEBEB</color>
     <color name="ytindr_nav_stroke">#1A000000</color>
     <!-- YTindir: the nav's tint over the blurred content behind it (Android 12+), and its light edge -->
-    <color name="ytindr_nav_glass">#A6FFFFFF</color>
+    <color name="ytindr_nav_glass">#A6EBEBEB</color>
     <color name="ytindr_nav_glass_stroke">#26000000</color>
     <!-- the glass's light on its upper half, and its edge: brighter at the top, faint at the bottom -->
     <color name="ytindr_nav_sheen">#59FFFFFF</color>
@@ -156,7 +156,7 @@
         <item name="android:insetLeft">0dp</item>
         <item name="android:insetRight">0dp</item>
         <item name="android:padding">0dp</item>
-        <item name="rippleColor">@color/glass_stroke</item>
+        <item name="rippleColor">@color/glass_ripple</item>
     </style>
     <!-- the glass panels' buttons with a word: Update, OK -->
     <style name="YTindir.Glass.PillButton" parent="Widget.Material3.Button.OutlinedButton.Icon">
@@ -170,7 +170,7 @@
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="cornerRadius">20dp</item>
-        <item name="rippleColor">@color/glass_stroke</item>
+        <item name="rippleColor">@color/glass_ripple</item>
     </style>
     <style name="YTindir.Glass.PillButton.Green">
         <item name="backgroundTint">@color/glass_green_button_bg</item>
@@ -205,13 +205,13 @@
         <item name="chipMinHeight">40dp</item>
         <item name="shapeAppearance">@style/YTindir.Shape.Pill</item>
         <item name="android:textColor">@color/glass_text</item>
-        <item name="rippleColor">@color/glass_stroke</item>
+        <item name="rippleColor">@color/glass_ripple</item>
     </style>
     <style name="YTindir.Glass.Chip.Filter" parent="Widget.Material3.Chip.Filter">
         <item name="chipBackgroundColor">@color/glass_row_bg</item>
         <item name="android:textColor">@color/glass_text</item>
         <item name="checkedIconTint">?attr/ytindirAccent</item>
-        <item name="rippleColor">@color/glass_stroke</item>
+        <item name="rippleColor">@color/glass_ripple</item>
         <item name="chipStrokeColor">@color/glass_row_stroke</item>
         <item name="chipStrokeWidth">1dp</item>
         <item name="chipMinHeight">36dp</item>

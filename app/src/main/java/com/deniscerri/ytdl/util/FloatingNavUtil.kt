@@ -91,8 +91,9 @@ object FloatingNavUtil {
             bg.cornerRadius = dp(context, if (minimal) 52 else 58) * CORNER_FRACTION
         }
         val onSurface = MaterialColors.getColor(nav, com.google.android.material.R.attr.colorOnSurface)
-        // a light frost on the glass, not a coloured capsule
-        val frost = ColorUtils.setAlphaComponent(onSurface, 0x24)
+        // a light frost on the glass, not a coloured capsule: on the nav's 8% grey it makes the 12% step
+        // (92% to 88% in the light theme), the lightest grey of the dark ladder
+        val frost = ColorUtils.setAlphaComponent(onSurface, 0x0C)
         if (minimal) {
             nav.isItemActiveIndicatorEnabled = true
             nav.itemBackground = null

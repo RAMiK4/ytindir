@@ -796,6 +796,8 @@
     <string name="discard_card_message_nothing">Nada foi baixado ainda.</string>
     <string name="discard_card_close">Fechar</string>
     <string name="discard_card_keep">Continuar editando</string>
+    <string name="discard_cut_title">Sair sem cortar?</string>
+    <string name="discard_cut_message">O início e o fim que você escolheu ainda não foram cortados. Toque em Cortar para mantê-los.</string>
     <string name="quick_hint_data_saver">Economia de dados</string>
     <string name="h264_conversion">Converter para H.264</string>
     <string name="h264_conversion_summary">Para celulares, TVs e editores antigos que não reproduzem VP9, AV1 ou HEVC</string>

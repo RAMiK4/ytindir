@@ -16,6 +16,7 @@ import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
+import android.util.TypedValue
 import android.os.Handler
 import android.os.Looper
 import android.util.Patterns
@@ -191,7 +192,13 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         playlistNameFilterScrollView = view.findViewById(R.id.playlist_selection_chips_scrollview)
         playlistNameFilterChipGroup = view.findViewById(R.id.playlist_selection_chips)
 
-        runCatching { materialToolbar!!.title = ThemeUtil.getStyledAppName(requireContext()) }
+        runCatching {
+            val toolbar = materialToolbar!!
+            toolbar.title = ThemeUtil.getStyledAppName(requireContext())
+            // the logo has room for its glow on each side: the letters stay where they were
+            val textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 30f, resources.displayMetrics)
+            toolbar.titleMarginStart -= ThemeUtil.logoGlowPad(requireContext(), textSize)
+        }
 
         homeAdapter =
             HomeAdapter(

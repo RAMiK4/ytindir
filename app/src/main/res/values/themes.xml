@@ -288,7 +288,8 @@
         <item name="colorSurfaceBright">@color/ytindr_light_surfaceBright</item>
     </style>
 
-    <!-- YTindir: the Modern look (default): the glass card's colours everywhere: pure white and #0F0F0F,
+    <!-- YTindir: the Modern look (default): the glass card's colours everywhere: #F0F0F0 (94%) under everything,
+         raised surfaces a step darker each (92%, 90%, at most 88% #E0E0E0, the dark theme's ladder mirrored),
          neutral greys instead of green tinted surfaces, green only where something is chosen or acts -->
     <style name="YTindir.Modern" parent="">
         <item name="preferenceTheme">@style/PreferenceTheme.Modern</item>
@@ -301,25 +302,29 @@
         <item name="colorOnPrimaryContainer">#0F0F0F</item>
         <item name="colorSecondary">#555555</item>
         <item name="colorOnSecondary">#FFFFFF</item>
-        <item name="colorSecondaryContainer">#EDEDED</item>
+        <item name="colorSecondaryContainer">#E0E0E0</item>
         <item name="colorOnSecondaryContainer">#0F0F0F</item>
-        <item name="colorTertiaryContainer">#EDEDED</item>
+        <item name="colorTertiaryContainer">#E0E0E0</item>
         <item name="colorOnTertiaryContainer">#0F0F0F</item>
-        <item name="android:colorBackground">#FFFFFF</item>
-        <item name="colorSurface">#FFFFFF</item>
+        <item name="android:colorBackground">#F0F0F0</item>
+        <item name="colorSurface">#F0F0F0</item>
         <item name="colorOnSurface">#0F0F0F</item>
         <item name="colorOnBackground">#0F0F0F</item>
-        <item name="colorSurfaceVariant">#EDEDED</item>
+        <item name="colorSurfaceVariant">#E0E0E0</item>
         <item name="colorOnSurfaceVariant">#333333</item>
         <item name="colorOutline">#8A8A8A</item>
         <item name="colorOutlineVariant">#E0E0E0</item>
-        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
-        <item name="colorSurfaceContainerLow">#F7F7F7</item>
-        <item name="colorSurfaceContainer">#F3F3F3</item>
-        <item name="colorSurfaceContainerHigh">#F0F0F0</item>
-        <item name="colorSurfaceContainerHighest">#EAEAEA</item>
+        <item name="colorSurfaceContainerLowest">#F0F0F0</item>
+        <item name="colorSurfaceContainerLow">#EBEBEB</item>
+        <item name="colorSurfaceContainer">#E6E6E6</item>
+        <item name="colorSurfaceContainerHigh">#E0E0E0</item>
+        <item name="colorSurfaceContainerHighest">#E0E0E0</item>
         <item name="colorSurfaceDim">#E0E0E0</item>
-        <item name="colorSurfaceBright">#FFFFFF</item>
+        <item name="colorSurfaceBright">#F0F0F0</item>
+        <item name="colorPrimary">#00A862</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryInverse">#00E686</item>
+        <item name="elevationOverlayEnabled">false</item>
     </style>
 
     <!-- YTindir: "Modern · Red": the Modern look with #FF0040 in place of the green -->

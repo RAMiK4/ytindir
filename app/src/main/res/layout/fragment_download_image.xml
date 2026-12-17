@@ -52,7 +52,7 @@
         app:cardBackgroundColor="@color/glass_fill"
         app:cardCornerRadius="18dp"
         app:cardElevation="0dp"
-        app:rippleColor="@color/glass_stroke"
+        app:rippleColor="@color/glass_ripple"
         app:strokeColor="@color/glass_stroke"
         app:strokeWidth="1dp">
 

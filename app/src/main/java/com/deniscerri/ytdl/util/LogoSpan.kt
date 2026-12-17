@@ -17,6 +17,10 @@ import kotlin.math.roundToInt
  * YTindir: the logo drawn over the text "YTindir": the app icon's mark (the V arrow over its bar) when [withMark],
  * then "YT" in Oswald SemiBold in the accent (with a soft glow of it in the dark theme), and "indir" in
  * Oswald Regular in the text's own colour. The size is the text's size, so the same span fits a toolbar and a header.
+ *
+ * With the glow the span is wider by [glowPad] on both sides and its line a little taller, so the glow fades out
+ * inside the text's own box: a TextView cuts what is drawn outside it, which gave the glow a straight left edge.
+ * The logo itself starts [glowPad] in; [ThemeUtil.logoGlowPad] gives the caller that width to pull it back by.
  */
 class LogoSpan(
     private val strong: Typeface?,
@@ -42,21 +46,29 @@ class LogoSpan(
 
     private fun markWidth(cap: Float) = if (withMark) cap * MARK_W / MARK_H + cap * 0.32f else 0f
 
+    private fun pad(cap: Float) = if (glow) glowPad(cap) else 0f
+
     override fun getSize(paint: Paint, text: CharSequence?, s: Int, e: Int, fm: Paint.FontMetricsInt?): Int {
         val yt = paintFor(paint, strong)
         val rest = paintFor(paint, regular)
+        val cap = capHeight(yt)
+        val pad = pad(cap)
         if (fm != null) {
             val m = yt.fontMetricsInt
-            fm.ascent = m.ascent; fm.descent = m.descent; fm.top = m.top; fm.bottom = m.bottom; fm.leading = m.leading
+            // room for the glow above the capitals and under the baseline too
+            val above = -(cap + pad).roundToInt()
+            val below = pad.roundToInt()
+            fm.ascent = minOf(m.ascent, above); fm.top = minOf(m.top, above)
+            fm.descent = maxOf(m.descent, below); fm.bottom = maxOf(m.bottom, below)
+            fm.leading = m.leading
         }
-        val cap = capHeight(yt)
-        return (markWidth(cap) + yt.measureText("YT") + rest.measureText("indir") + cap * 0.12f).roundToInt()
+        return (pad + markWidth(cap) + yt.measureText("YT") + rest.measureText("indir") + cap * 0.12f + pad).roundToInt()
     }
 
     override fun draw(canvas: Canvas, text: CharSequence?, s: Int, e: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
         val yt = paintFor(paint, strong)
         val cap = capHeight(yt)
-        var left = x
+        var left = x + pad(cap)
 
         if (withMark) {
             // the icon's mark, as tall as the capitals: the V arrow (44,34 100,78 156,34 100,132) over a bar (62..138, 150..166)
@@ -92,8 +104,19 @@ class LogoSpan(
         canvas.drawText("indir", left, y.toFloat(), rest)
     }
 
-    private companion object {
-        const val MARK_W = 112f + 11f
-        const val MARK_H = 132f + 11f
+    companion object {
+        private const val MARK_W = 112f + 11f
+        private const val MARK_H = 132f + 11f
+
+        /** how far the glow reaches past the letters: its blur radius (0.3 of the capitals) and the fade after it */
+        fun glowPad(cap: Float) = cap * 0.6f
+
+        /** the height of the capitals "YT" in [typeface] at [textSize] px */
+        fun capHeight(typeface: Typeface?, textSize: Float): Float {
+            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { this.textSize = textSize; if (typeface != null) this.typeface = typeface }
+            val bounds = Rect()
+            paint.getTextBounds("YT", 0, 2, bounds)
+            return bounds.height().toFloat()
+        }
     }
 }

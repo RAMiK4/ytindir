@@ -795,6 +795,8 @@
     <string name="discard_card_message_nothing">Henüz bir şey indirilmedi.</string>
     <string name="discard_card_close">Kapat</string>
     <string name="discard_card_keep">Düzenlemeye devam et</string>
+    <string name="discard_cut_title">Kesmeden çıkılsın mı?</string>
+    <string name="discard_cut_message">Seçtiğin başlangıç ve bitiş henüz kesilmedi. Korumak için Kes\'e dokun.</string>
     <string name="audio_from_video_quality">Yalnızca video sunan sitelerden ses indirmesi</string>
     <string name="audio_from_video_quality_summary">Ayrı sesi olmayan sitelerde (Rutube gibi) ses bir videodan alınır. Küçük video çok daha az veri demek</string>
     <string name="audio_from_video_smallest">En küçük videodan (144p/240p)</string>

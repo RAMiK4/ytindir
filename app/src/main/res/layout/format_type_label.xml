@@ -20,4 +20,4 @@
     android:textSize="12sp"
     android:textStyle="bold"
     app:cornerRadius="0dp"
-    app:rippleColor="@color/glass_stroke" />
+    app:rippleColor="@color/glass_ripple" />
