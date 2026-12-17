@@ -93,6 +93,24 @@ object ThemeUtil {
         AppIcon.Green,
     )
 
+    /**
+     * YTindir: a WebView started in the background (the YouTube token on Home, a site's images) puts the app's
+     * resources back on the phone's light/dark mode; with the app set to Dark on a light phone the next screens
+     * then come out half light (a light search bar, the light theme's colours). This puts the app's own mode
+     * back on every open screen. Main thread only.
+     */
+    fun restoreNightModeEverywhere() {
+        activities.toList().forEach { FloatingNavUtil.restoreNightMode(it) }
+    }
+
+    /** [restoreNightModeEverywhere] now and again a little later, while a WebView is still loading */
+    fun restoreNightModeSoon() {
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        handler.post { restoreNightModeEverywhere() }
+        handler.postDelayed({ restoreNightModeEverywhere() }, 400)
+        handler.postDelayed({ restoreNightModeEverywhere() }, 1500)
+    }
+
     fun recreateMain() {
         activities.firstOrNull { it.javaClass == MainActivity::class.java }?.recreate()
     }
@@ -167,14 +185,14 @@ object ThemeUtil {
     fun getStyledAppName(context: Context, withMark: Boolean = true): Spanned {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val accent = prefs.getString("theme_accent", ACCENT_MODERN)
-        val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val night = isDarkTheme(context)
         // one colour, the accent (the glow is the same colour)
         val color = when {
             accent == "Default" && DynamicColors.isDynamicColorAvailable() ->
                 getThemeColor(context, androidx.appcompat.R.attr.colorPrimary)
-            accent == ACCENT_MODERN_RED -> if (night) 0xFFFF0040.toInt() else 0xFFE6003A.toInt()
-            else -> if (night) 0xFF00E686.toInt() else 0xFF00A862.toInt()
+            // the brand colours in both themes (the glow only in the dark one)
+            accent == ACCENT_MODERN_RED -> 0xFFFF0040.toInt()
+            else -> 0xFF00E686.toInt()
         }
         val (start, end) = color to color
         val regular = runCatching { ResourcesCompat.getFont(context, R.font.oswald_regular) }.getOrNull()
@@ -185,12 +203,22 @@ object ThemeUtil {
     }
 
     /**
+     * YTindir: true in the dark theme, read from the screen's theme: the resources can be put back on the
+     * phone's own light/dark mode for a moment by a WebView (see FloatingNavUtil.restoreNightMode)
+     */
+    fun isDarkTheme(context: Context): Boolean {
+        val value = TypedValue()
+        return if (context.theme.resolveAttribute(androidx.appcompat.R.attr.isLightTheme, value, true)) value.data == 0
+        else (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
+
+    /**
      * YTindir: the empty width on each side of the logo of [getStyledAppName] at [textSize] px (0 without the glow,
      * in the light theme): pull the logo back by it to line its letters up with what is above or below them.
      */
     fun logoGlowPad(context: Context, textSize: Float): Int {
-        val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val night = isDarkTheme(context)
         if (!night) return 0
         return LogoSpan.glowPad(LogoSpan.capHeight(getDisplayTypeface(context), textSize)).roundToInt()
     }

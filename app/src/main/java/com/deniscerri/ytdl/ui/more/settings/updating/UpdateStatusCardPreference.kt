@@ -89,12 +89,12 @@ class UpdateStatusCardPreference @JvmOverloads constructor(
         val subtitleText = holder.findViewById(R.id.status_subtitle) as TextView
         val button = holder.findViewById(R.id.status_button) as MaterialButton
 
-        // YTindir Modern: a neutral card (the 12% grey, 88% in the light theme) with the accent only on the
-        // status icon and the button, instead of a green card of its own
+        // YTindir Modern: a neutral raised card (the 12% grey, white in the light theme) with the accent only
+        // on the status icon and the button, instead of a green card of its own
         val modern = com.deniscerri.ytdl.util.ThemeUtil.isModern(context) && status != Status.ERROR
         val (containerColor, onContainerColor) = when {
             modern -> Pair(
-                MaterialColors.getColor(card, com.google.android.material.R.attr.colorSurfaceContainerHigh),
+                context.getColor(R.color.ytindir_card_raised),
                 MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSurface)
             )
             status == Status.UP_TO_DATE -> Pair(

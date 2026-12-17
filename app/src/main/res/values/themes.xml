@@ -314,17 +314,29 @@
         <item name="colorOnSurfaceVariant">#333333</item>
         <item name="colorOutline">#8A8A8A</item>
         <item name="colorOutlineVariant">#E0E0E0</item>
-        <item name="colorSurfaceContainerLowest">#F0F0F0</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
         <item name="colorSurfaceContainerLow">#EBEBEB</item>
         <item name="colorSurfaceContainer">#E6E6E6</item>
         <item name="colorSurfaceContainerHigh">#E0E0E0</item>
         <item name="colorSurfaceContainerHighest">#E0E0E0</item>
         <item name="colorSurfaceDim">#E0E0E0</item>
         <item name="colorSurfaceBright">#F0F0F0</item>
-        <item name="colorPrimary">#00A862</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimary">#00E686</item>
+        <item name="colorOnPrimary">#0F0F0F</item>
         <item name="colorPrimaryInverse">#00E686</item>
-        <item name="elevationOverlayEnabled">false</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.YTindir.Dialog.ModernLight</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.YTindir.Dialog.ModernLight</item>
+    </style>
+
+    <!-- YTindir Modern, light theme: the bright green is hard to read as text on a light dialog, so its
+         buttons' words are in the text colour (the green stays on the radio buttons and check boxes) -->
+    <style name="ThemeOverlay.YTindir.Dialog.ModernLight">
+        <item name="buttonBarPositiveButtonStyle">@style/YTindir.DialogButton.ModernLight</item>
+        <item name="buttonBarNegativeButtonStyle">@style/YTindir.DialogButton.ModernLight</item>
+        <item name="buttonBarNeutralButtonStyle">@style/YTindir.DialogButton.ModernLight</item>
+    </style>
+    <style name="YTindir.DialogButton.ModernLight" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <!-- YTindir: "Modern · Red": the Modern look with #FF0040 in place of the green -->

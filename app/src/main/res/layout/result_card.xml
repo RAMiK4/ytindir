@@ -89,7 +89,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:layout_marginEnd="8dp"
-                android:backgroundTint="?attr/colorSurfaceContainerHigh"
+                android:backgroundTint="@color/glass_fill"
                 android:contentDescription="@string/audio"
                 android:insetLeft="0dp"
                 android:insetTop="0dp"

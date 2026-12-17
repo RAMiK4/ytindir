@@ -76,15 +76,7 @@ class MoreFragment : Fragment() {
         val title = view.findViewById<TextView>(R.id.app_title)
         title.text = ThemeUtil.getStyledAppName(requireContext(), withMark = false)
         view.findViewById<TextView>(R.id.app_version).text = "${getString(R.string.version)} ${BuildConfig.VERSION_NAME}"
-        // the logo has room for its glow on each side (dark theme): its letters, and the version pill under
-        // them, keep the 16dp from the icon
-        val glowPad = ThemeUtil.logoGlowPad(requireContext(), title.textSize)
-        if (glowPad > 0) {
-            val column = view.findViewById<View>(R.id.app_title_column)
-            (column.layoutParams as ViewGroup.MarginLayoutParams).marginStart =
-                (16 * resources.displayMetrics.density).toInt() - glowPad
-            (view.findViewById<View>(R.id.app_version).layoutParams as ViewGroup.MarginLayoutParams).marginStart = glowPad
-        }
+        fitLogoToIcon(view, title)
         if (ThemeUtil.isModern(requireContext())) styleModernRows(view)
 
         var showingTerminal = false
@@ -153,9 +145,49 @@ class MoreFragment : Fragment() {
     }
 
     /**
+     * YTindir: the logo and the version pill under it fill the icon's height and no more: the logo's capitals
+     * start level with the icon's top and the pill ends level with its bottom. The empty room of the logo's
+     * line (above the capitals, under the baseline, and its glow's room on each side in the dark theme) is
+     * taken back with negative margins; the glow is drawn over it, so nothing around it cuts the glow.
+     */
+    private fun fitLogoToIcon(root: View, title: TextView) {
+        val density = resources.displayMetrics.density
+        val icon = root.findViewById<View>(R.id.app_icon)
+        val column = root.findViewById<ViewGroup>(R.id.app_title_column)
+        val version = root.findViewById<TextView>(R.id.app_version)
+        (column.parent as? ViewGroup)?.apply { clipChildren = false; clipToPadding = false }
+        column.clipChildren = false
+        column.clipToPadding = false
+
+        val iconHeight = icon.layoutParams.height
+        val gap = (8 * density).toInt()
+        version.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        // the capitals take what the pill and the gap leave of the icon's height, a little in from its edges
+        val inset = (4 * density).toInt()
+        val cap = (iconHeight - 2 * inset - gap - version.measuredHeight).coerceAtLeast((20 * density).toInt())
+        // the text size whose capitals are [cap] high
+        val probe = com.deniscerri.ytdl.util.LogoSpan.capHeight(ThemeUtil.getDisplayTypeface(requireContext()), 100f)
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 100f * cap / probe)
+        title.text = ThemeUtil.getStyledAppName(requireContext(), withMark = false)
+
+        title.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val above = title.baseline - cap
+        val below = title.measuredHeight - title.baseline
+        val glowPad = ThemeUtil.logoGlowPad(requireContext(), title.textSize)
+        (column.layoutParams as ViewGroup.MarginLayoutParams).marginStart = (16 * density).toInt()
+        (title.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            topMargin = inset - above
+            marginStart = -glowPad
+        }
+        (version.layoutParams as ViewGroup.MarginLayoutParams).topMargin = gap - below
+        // the column is as tall as the icon; its children are placed from its top
+        column.layoutParams.height = iconHeight
+    }
+
+    /**
      * YTindir Modern: the rows like the settings rows: each icon in a round glass circle and the text in the
-     * glass colours, on cards a step above the background (8% / 92%) with no edge, split by lines of the
-     * background's own colour.
+     * glass colours, on cards raised off the background (the 12% grey, white in the light theme) with a
+     * fine glass edge, split by lines of the background's own colour.
      */
     private fun styleModernRows(root: View) {
         val context = requireContext()
@@ -185,8 +217,9 @@ class MoreFragment : Fragment() {
 
         fun style(group: ViewGroup) {
             (group.parent as? MaterialCardView)?.apply {
-                setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow))
-                strokeWidth = 0
+                setCardBackgroundColor(ContextCompat.getColor(context, R.color.ytindir_card_raised))
+                strokeColor = ContextCompat.getColor(context, R.color.glass_stroke)
+                strokeWidth = dp(1)
             }
             group.children.filter { it !is TextView }.forEach { divider ->
                 divider.setBackgroundColor(background)
