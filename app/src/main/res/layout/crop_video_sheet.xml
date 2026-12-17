@@ -270,6 +270,13 @@
                         android:text="21:9"
                         android:id="@+id/chip_219"/>
 
+                    <com.google.android.material.chip.Chip
+                        style="@style/YTindir.Glass.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="9:21"
+                        android:id="@+id/chip_921"/>
+
                 </com.google.android.material.chip.ChipGroup>
 
             </HorizontalScrollView>

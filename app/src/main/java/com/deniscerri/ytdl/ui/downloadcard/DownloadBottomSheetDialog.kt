@@ -802,7 +802,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         subtitle.isVisible = subtitle.text.isNotBlank() && !resultViewModel.updatingData.value
 
         val card = view.findViewById<View>(R.id.download_thumb_card)
-        val thumb = res.thumb
+        // YTindir: Settings → Downloading → "Cover in the download card": off, the card opens with only the
+        // title and its options (no cover, no blurred cover behind it), and loads no image
+        val thumb = if (sharedPreferences.getBoolean("download_card_cover", true)) res.thumb else ""
         if (thumb.isBlank()) {
             card.isVisible = false
         } else {

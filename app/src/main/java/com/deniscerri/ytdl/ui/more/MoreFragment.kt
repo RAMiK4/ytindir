@@ -75,7 +75,7 @@ class MoreFragment : Fragment() {
 
         val title = view.findViewById<TextView>(R.id.app_title)
         title.text = ThemeUtil.getStyledAppName(requireContext(), withMark = false)
-        view.findViewById<TextView>(R.id.app_version).text = "${getString(R.string.version)} ${BuildConfig.VERSION_NAME}"
+        view.findViewById<TextView>(R.id.app_version).text = "v${BuildConfig.VERSION_NAME}"
         fitLogoToIcon(view, title)
         if (ThemeUtil.isModern(requireContext())) styleModernRows(view)
 
@@ -145,12 +145,13 @@ class MoreFragment : Fragment() {
     }
 
     /**
-     * YTindir: the logo and the version pill under it fill the icon's height and no more: the logo's capitals
-     * start level with the icon's top and the pill ends level with its bottom. The empty room of the logo's
-     * line (above the capitals, under the baseline, and its glow's room on each side in the dark theme) is
-     * taken back with negative margins; the glow is drawn over it, so nothing around it cuts the glow.
+     * YTindir: the logo and the version under it stay within the icon's height: the logo's capitals a little
+     * over half of it, starting level with the icon's top, and the version's figures ending level with its
+     * bottom. The empty room of the logo's line (above the capitals, under the baseline, and its glow's room on
+     * each side in the dark theme) is taken back with negative margins; nothing around it cuts the glow.
      */
     private fun fitLogoToIcon(root: View, title: TextView) {
+        val context = requireContext()
         val density = resources.displayMetrics.density
         val icon = root.findViewById<View>(R.id.app_icon)
         val column = root.findViewById<ViewGroup>(R.id.app_title_column)
@@ -160,26 +161,31 @@ class MoreFragment : Fragment() {
         column.clipToPadding = false
 
         val iconHeight = icon.layoutParams.height
-        val gap = (8 * density).toInt()
-        version.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-        // the capitals take what the pill and the gap leave of the icon's height, a little in from its edges
-        val inset = (4 * density).toInt()
-        val cap = (iconHeight - 2 * inset - gap - version.measuredHeight).coerceAtLeast((20 * density).toInt())
+        val inset = (2 * density).toInt()
+        val minGap = (6 * density).toInt()
+        val regular = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.oswald_regular) }.getOrNull()
+        val versionCap = com.deniscerri.ytdl.util.LogoSpan.capHeight(regular, version.textSize).toInt()
+        // the capitals a little over half the icon, less if a large font leaves the version no room
+        val cap = minOf((iconHeight * 0.56f).toInt(), iconHeight - 2 * inset - minGap - versionCap)
+            .coerceAtLeast((20 * density).toInt())
         // the text size whose capitals are [cap] high
-        val probe = com.deniscerri.ytdl.util.LogoSpan.capHeight(ThemeUtil.getDisplayTypeface(requireContext()), 100f)
+        val probe = com.deniscerri.ytdl.util.LogoSpan.capHeight(ThemeUtil.getDisplayTypeface(context), 100f)
         title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 100f * cap / probe)
-        title.text = ThemeUtil.getStyledAppName(requireContext(), withMark = false)
+        title.text = ThemeUtil.getStyledAppName(context, withMark = false)
 
         title.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        version.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val above = title.baseline - cap
         val below = title.measuredHeight - title.baseline
-        val glowPad = ThemeUtil.logoGlowPad(requireContext(), title.textSize)
+        val glowPad = ThemeUtil.logoGlowPad(context, title.textSize)
         (column.layoutParams as ViewGroup.MarginLayoutParams).marginStart = (16 * density).toInt()
         (title.layoutParams as ViewGroup.MarginLayoutParams).apply {
             topMargin = inset - above
             marginStart = -glowPad
         }
-        (version.layoutParams as ViewGroup.MarginLayoutParams).topMargin = gap - below
+        // the version's baseline on the icon's bottom edge (less the inset)
+        val versionTop = iconHeight - inset - version.baseline
+        (version.layoutParams as ViewGroup.MarginLayoutParams).topMargin = versionTop - (inset + cap + below)
         // the column is as tall as the icon; its children are placed from its top
         column.layoutParams.height = iconHeight
     }

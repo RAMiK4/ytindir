@@ -810,6 +810,9 @@
     <string name="discard_card_keep">Продолжить</string>
     <string name="discard_cut_title">Выйти, не вырезав?</string>
     <string name="discard_cut_message">Выбранные начало и конец ещё не вырезаны. Нажмите «Вырезать», чтобы сохранить их.</string>
+    <string name="clear_search">Очистить</string>
+    <string name="download_card_show_cover">Обложка в карточке загрузки</string>
+    <string name="download_card_show_cover_summary">Показывать обложку видео в карточке загрузки. Если выключено, карточка открывается только с названием и опциями</string>
     <string name="audio_from_video_quality">Скачивание аудио с сайтов только с видео</string>
     <string name="audio_from_video_quality_summary">На сайтах без отдельной аудиодорожки (например, Rutube) звук берётся из видео. Маленькое видео — во много раз меньше трафика</string>
     <string name="audio_from_video_smallest">Из самого маленького видео (144p/240p)</string>

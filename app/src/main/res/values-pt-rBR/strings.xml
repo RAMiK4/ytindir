@@ -798,6 +798,9 @@
     <string name="discard_card_keep">Continuar editando</string>
     <string name="discard_cut_title">Sair sem cortar?</string>
     <string name="discard_cut_message">O início e o fim que você escolheu ainda não foram cortados. Toque em Cortar para mantê-los.</string>
+    <string name="clear_search">Limpar</string>
+    <string name="download_card_show_cover">Capa no cartão de download</string>
+    <string name="download_card_show_cover_summary">Mostra a capa do vídeo no cartão de download. Desativado, o cartão abre apenas com o título e as opções</string>
     <string name="quick_hint_data_saver">Economia de dados</string>
     <string name="h264_conversion">Converter para H.264</string>
     <string name="h264_conversion_summary">Para celulares, TVs e editores antigos que não reproduzem VP9, AV1 ou HEVC</string>

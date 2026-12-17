@@ -492,7 +492,7 @@
     <color name="ytindir_red">#FF0040</color>
     <color name="ytindir_white">#FFFFFF</color>
     <color name="ytindir_dark">#0F0F0F</color>
-    <color name="ytindir_dark_2">#1F1F1F</color>
+    <color name="ytindir_dark_2">#262626</color>
 
     <!-- YTindir: the download card (light glass here, the dark one in values-night) -->
     <color name="glass_sheet_bg">#F0F0F0</color>

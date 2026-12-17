@@ -208,11 +208,11 @@
         <item name="rippleColor">@color/glass_ripple</item>
     </style>
     <style name="YTindir.Glass.Chip.Filter" parent="Widget.Material3.Chip.Filter">
-        <item name="chipBackgroundColor">@color/glass_row_bg</item>
+        <item name="chipBackgroundColor">@color/glass_chip_bg</item>
         <item name="android:textColor">@color/glass_text</item>
         <item name="checkedIconTint">?attr/ytindirAccent</item>
         <item name="rippleColor">@color/glass_ripple</item>
-        <item name="chipStrokeColor">@color/glass_row_stroke</item>
+        <item name="chipStrokeColor">@color/glass_chip_stroke</item>
         <item name="chipStrokeWidth">1dp</item>
         <item name="chipMinHeight">36dp</item>
         <item name="shapeAppearance">@style/YTindir.Shape.Pill</item>

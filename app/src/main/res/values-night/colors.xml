@@ -10,7 +10,7 @@
     <!-- YTindir: the download card, dark glass -->
     <color name="glass_sheet_bg">#0F0F0F</color>
     <color name="glass_fill">#14FFFFFF</color>
-    <color name="glass_stroke">#24FFFFFF</color>
+    <color name="glass_stroke">#1AFFFFFF</color>
     <color name="glass_text">#FFFFFF</color>
     <color name="glass_text_muted">#B3FFFFFF</color>
     <color name="glass_text_faint">#99FFFFFF</color>

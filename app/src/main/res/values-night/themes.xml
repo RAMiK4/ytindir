@@ -287,7 +287,8 @@
     </style>
 
     <!-- YTindir: the Modern look (default): the glass card's colours everywhere: #0F0F0F (6%) under everything,
-         raised surfaces a step lighter each (8% #141414, 10% #1A1A1A, at most 12% #1F1F1F), neutral greys
+         raised surfaces a step lighter each (8% #141414, 10% #1A1A1A, 12% #1F1F1F; edges and the lightest
+         places 15% #262626, never lighter), neutral greys
          instead of green tinted surfaces, green only where something is chosen or acts -->
     <style name="YTindir.Modern" parent="">
         <item name="preferenceTheme">@style/PreferenceTheme.Modern</item>
@@ -312,14 +313,14 @@
         <item name="colorSurfaceVariant">#1F1F1F</item>
         <item name="colorOnSurfaceVariant">#B3B3B3</item>
         <item name="colorOutline">#6E6E6E</item>
-        <item name="colorOutlineVariant">#333333</item>
+        <item name="colorOutlineVariant">#262626</item>
         <item name="colorSurfaceContainerLowest">#0F0F0F</item>
         <item name="colorSurfaceContainerLow">#141414</item>
         <item name="colorSurfaceContainer">#1A1A1A</item>
         <item name="colorSurfaceContainerHigh">#1F1F1F</item>
-        <item name="colorSurfaceContainerHighest">#1F1F1F</item>
+        <item name="colorSurfaceContainerHighest">#262626</item>
         <item name="colorSurfaceDim">#0F0F0F</item>
-        <item name="colorSurfaceBright">#1F1F1F</item>
+        <item name="colorSurfaceBright">#262626</item>
         <item name="colorPrimaryInverse">#00A862</item>
     </style>
 

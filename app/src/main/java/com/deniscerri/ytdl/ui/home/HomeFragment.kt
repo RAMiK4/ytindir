@@ -290,12 +290,14 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             resultViewModel.totalCount.collectLatest {
                 totalCount = it
                 searchBar?.menu?.findItem(R.id.select_range)?.isVisible = it >= 3
+                updateClearButton()
             }
         }
 
         lifecycleScope.launch {
             resultViewModel.firstResult.collectLatest {
                 firstResult = it
+                updateClearButton()
             }
         }
 
@@ -317,6 +319,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             val url = requireArguments().getString("url")
             if (inputQueries == null) inputQueries = mutableListOf()
             searchBar?.setText(url)
+            updateClearButton()
             val argList = url!!.split("\n").filter { it.isURL() }.toMutableList()
             argList.removeAll(listOf("", null))
             inputQueries!!.addAll(argList)
@@ -596,13 +599,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         UiUtil.copyToClipboard(urls.distinct().joinToString("\n"), requireActivity())
                     }
                 }
-                R.id.delete_results -> {
-                    resultViewModel.clearResults()
-                    searchBar!!.setText("")
-                    showDownloadAllFab = false
-                    downloadAllFab!!.visibility = GONE
-                    downloadSelectedFab!!.visibility = GONE
-                }
+                R.id.delete_results, R.id.clear_search -> clearSearch()
                 R.id.select_range -> {
                     UiUtil.showSelectRangeDialog(requireActivity(), totalCount) { range ->
                         lifecycleScope.launch {
@@ -746,6 +743,30 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     }
 
+    /**
+     * YTindir: the search bar's ×: clears what was searched or pasted (also the one card a pasted link leaves)
+     * and loads the home page again
+     */
+    private fun clearSearch() {
+        resultViewModel.clearResults()
+        searchBar?.setText("")
+        searchView?.editText?.setText("")
+        showDownloadAllFab = false
+        downloadAllFab?.visibility = GONE
+        downloadSelectedFab?.visibility = GONE
+        scrollToTop()
+        updateClearButton()
+    }
+
+    /** the × shows while there is something to clear: a search in the bar, or results that aren't the home page's */
+    private fun updateClearButton() {
+        val bar = searchBar ?: return
+        val trending = context?.getString(R.string.trendingPlaylist) ?: return
+        val first = firstResult
+        val notHome = resultViewModel.resultsAreFromQueries || (first != null && first.playlistTitle != trending)
+        bar.menu?.findItem(R.id.clear_search)?.isVisible = bar.text.isNotBlank() || (totalCount > 0 && notHome)
+    }
+
     private fun initSearch(searchView: SearchView){
 
         queryList = mutableListOf()
@@ -766,6 +787,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         if (queryList.size == 1){
             searchBar!!.setText(searchView.text)
         }
+        updateClearButton()
 
         searchView.hide()
         if(!sharedPreferences!!.getBoolean("incognito", false)){

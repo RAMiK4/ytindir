@@ -12,8 +12,8 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- YTindir: the icon and the logo as one lockup: the logo as tall as the icon's mark, the version
-             under it in the logo's font, in a small glass pill lined up with the logo's letters -->
+        <!-- YTindir: the icon and the logo as one lockup: the logo's capitals a little over half the icon's height,
+             the version under it in the logo's font, both within the icon's height and lined up on the left -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -51,15 +51,11 @@
                     android:id="@+id/app_version"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_glass_pill"
                     android:fontFamily="@font/oswald_regular"
                     android:includeFontPadding="false"
-                    android:letterSpacing="0.06"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
+                    android:letterSpacing="0.04"
                     android:textColor="@color/glass_text_muted"
-                    android:textSize="13sp" />
+                    android:textSize="17sp" />
             </LinearLayout>
         </LinearLayout>
 

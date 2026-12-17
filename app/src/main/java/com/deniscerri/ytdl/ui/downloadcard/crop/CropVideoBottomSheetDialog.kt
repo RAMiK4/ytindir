@@ -189,7 +189,7 @@ class CropVideoBottomSheetDialog(
         listOf(
             R.id.chip_11 to 1f / 1, R.id.chip_43 to 4f / 3, R.id.chip_34 to 3f / 4,
             R.id.chip_54 to 5f / 4, R.id.chip_45 to 4f / 5, R.id.chip_169 to 16f / 9,
-            R.id.chip_916 to 9f / 16, R.id.chip_219 to 21f / 9,
+            R.id.chip_916 to 9f / 16, R.id.chip_219 to 21f / 9, R.id.chip_921 to 9f / 21,
         ).forEach { (id, ratio) ->
             ratioChipGroup.findViewById<Chip>(id)?.setOnClickListener {
                 enforcingRatio = true
