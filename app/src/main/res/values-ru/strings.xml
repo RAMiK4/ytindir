@@ -763,6 +763,7 @@
     <string name="quick_hint_recommended">Рекомендуется</string>
     <string name="quick_hint_smaller_file">Файл меньше</string>
     <string name="quick_source_audio">Исходный звук</string>
+    <string name="quick_instagram_app_audio">Звук из приложения Instagram</string>
     <string name="quick_original_size">Исходный размер</string>
     <string name="quick_thumbnail_saved">Обложка сохранена</string>
 

@@ -436,7 +436,7 @@ class DownloadWorker(
                                     }
                                 }
 
-                                // YTindir: Instagram audio downloads (mp3) made from the app's higher quality audio
+                                // YTindir: Instagram audio downloads (mp3, m4a...) made from the app's higher quality audio
                                 if (downloadItem.type == DownloadType.audio &&
                                     downloadItem.downloadSections.isBlank() &&
                                     sharedPreferences.getBoolean("instagram_app_api", true) &&
@@ -446,8 +446,8 @@ class DownloadWorker(
                                     } else {
                                         tempFileDir.walkTopDown().filter { f -> f.isFile }.toList()
                                     }
-                                    val mp3 = mediaFiles.filter { f -> f.extension.equals("mp3", ignoreCase = true) }
-                                    if (mp3.size == 1) {
+                                    val audioFiles = mediaFiles.filter { f -> f.extension.lowercase() in XheAacConverter.audioDownloadExtensions }
+                                    if (audioFiles.size == 1) {
                                         WorkerEventBus.post(WorkerProgress(100, "Getting Instagram's app audio", downloadItem.id, downloadItem.logID))
                                         val bitrate = downloadItem.audioPreferences.bitrate.takeIf { b -> b.matches(Regex("""\d{2,3}k""")) }
                                             ?: sharedPreferences.getString("audio_bitrate", "")!!.takeIf { b -> b.matches(Regex("""\d{2,3}k""")) }
@@ -456,7 +456,7 @@ class DownloadWorker(
                                         val note = runCatching {
                                             val audio = ytdlpUtil.downloadInstagramAppAudio(downloadItem.url, audioDir, "${downloadItem.id}_app_audio")
                                             if (audio == null) "Audio: Instagram app audio not available, website audio kept"
-                                            else withContext(Dispatchers.IO) { XheAacConverter.replaceMp3Audio(mp3.first(), audio, bitrate) }?.note
+                                            else withContext(Dispatchers.IO) { XheAacConverter.replaceDownloadedAudio(audioFiles.first(), audio, bitrate) }?.note
                                                 ?: "Audio: Instagram app audio isn't xHE-AAC, website audio kept"
                                         }.getOrElse { e -> "Audio: Instagram app audio failed (${e.message}), website audio kept" }
                                         audioDir.deleteRecursively()

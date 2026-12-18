@@ -90,41 +90,59 @@ object XheAacConverter {
         return convert(video, audioSource, trackIndex, trackFormat, "Instagram app audio (xHE-AAC) converted to AAC-LC")
     }
 
+    /** The audio download file types [replaceDownloadedAudio] can make from the app's audio */
+    val audioDownloadExtensions = setOf("mp3", "m4a", "aac", "flac", "wav")
+
     /**
-     * YTindir: audio downloads (mp3) of Instagram posts made from the app's higher quality xHE-AAC
-     * audio instead of the website's HE-AAC: Android decodes it (normalised the same way), ffmpeg
-     * encodes the mp3 at [bitrate] and copies the original mp3's tags, lyrics and cover. Null when
-     * [appAudio] has no AAC track or doesn't match [mp3].
+     * YTindir: audio downloads of Instagram posts made from the app's higher quality xHE-AAC audio
+     * instead of the website's HE-AAC (about 64 kbps, which an M4A download kept as it was): Android
+     * decodes it (normalised the same way); an M4A gets AAC-LC at [bitrate] from Android's encoder in
+     * place of its audio, the other types are encoded by ffmpeg, with the original file's tags, lyrics
+     * and cover. Null when [appAudio] has no xHE-AAC track or [file] isn't such a type.
      */
-    fun replaceMp3Audio(mp3: File, appAudio: File, bitrate: String): Result? {
-        if (!mp3.isFile || mp3.extension.lowercase() != "mp3") return null
+    fun replaceDownloadedAudio(file: File, appAudio: File, bitrate: String): Result? {
+        val ext = file.extension.lowercase()
+        if (!file.isFile || ext !in audioDownloadExtensions) return null
         val (trackIndex, trackFormat) = findXheTrack(appAudio) ?: return null
-        val mp3Length = durationUs(mp3)
+        val fileLength = durationUs(file)
         val audioLength = durationUs(appAudio)
-        if (mp3Length > 0 && audioLength > 0 && kotlin.math.abs(mp3Length - audioLength) > 1_500_000L) {
+        if (fileLength > 0 && audioLength > 0 && kotlin.math.abs(fileLength - audioLength) > 1_500_000L) {
             return Result(false, "Audio: Instagram app audio skipped (length doesn't match)")
         }
+        val kbps = bitrate.removeSuffix("k").toIntOrNull()?.coerceIn(64, 320) ?: 192
+        if (ext == "m4a") {
+            return convert(file, appAudio, trackIndex, trackFormat,
+                "m4a made from Instagram's app audio (xHE-AAC, AAC-LC ${kbps}k)", kbps * 1000,
+                "website audio kept, app audio failed")
+        }
         if (!RuntimeManager.ffmpegLocation.isAvailable) return Result(false, "Audio: website audio kept (ffmpeg not available)")
-        val wav = File(mp3.parentFile, "${mp3.nameWithoutExtension}.app.tmp.wav")
-        val output = File(mp3.parentFile, "${mp3.nameWithoutExtension}.app.tmp.mp3")
+        val wav = File(file.parentFile, "${file.nameWithoutExtension}.app.pcm.tmp.wav")
+        val output = File(file.parentFile, "${file.nameWithoutExtension}.app.tmp.$ext")
+        // the encoder, and whether the file type keeps a cover (an attached picture) ffmpeg can copy
+        val (codec, cover) = when (ext) {
+            "mp3" -> listOf("-c:a", "libmp3lame", "-b:a", "${kbps}k", "-id3v2_version", "3") to true
+            "aac" -> listOf("-c:a", "aac", "-b:a", "${kbps}k") to false
+            "flac" -> listOf("-c:a", "flac") to true
+            else -> listOf("-c:a", "pcm_s16le") to false
+        }
         return try {
             decodeToWav(appAudio, trackIndex, trackFormat, wav)
-            val command = listOf(
+            val command = mutableListOf(
                 RuntimeManager.ffmpegLocation.executable.absolutePath,
                 "-hide_banner", "-loglevel", "error", "-y",
                 "-i", wav.absolutePath,
-                "-i", mp3.absolutePath,
-                "-map", "0:a:0", "-map", "1:v?",
-                "-map_metadata", "1",
-                "-c:a", "libmp3lame", "-b:a", bitrate,
-                "-c:v", "copy",
-                "-id3v2_version", "3",
-                output.absolutePath
+                "-i", file.absolutePath,
+                "-map", "0:a:0"
             )
+            if (cover) command.addAll(listOf("-map", "1:v?", "-c:v", "copy"))
+            command.addAll(listOf("-map_metadata", "1"))
+            command.addAll(codec)
+            command.add(output.absolutePath)
             RuntimeManager.executeImpl(command)
             if (!output.isFile || output.length() == 0L) error("ffmpeg wrote no file")
-            if (!mp3.delete() || !output.renameTo(mp3)) error("couldn't replace the file")
-            Result(true, "Audio: mp3 made from Instagram's app audio (xHE-AAC, $bitrate)")
+            if (!file.delete() || !output.renameTo(file)) error("couldn't replace the file")
+            val quality = if (ext in listOf("mp3", "aac")) ", ${kbps}k" else ""
+            Result(true, "Audio: $ext made from Instagram's app audio (xHE-AAC$quality)")
         } catch (e: Throwable) {
             output.delete()
             Result(false, "Audio: website audio kept, app audio failed (${e.message ?: e.javaClass.simpleName})")
@@ -220,22 +238,25 @@ object XheAacConverter {
         return convert(file, file, trackIndex, trackFormat, "xHE-AAC converted to AAC-LC")
     }
 
-    private fun convert(file: File, audioSource: File, trackIndex: Int, trackFormat: MediaFormat, done: String): Result {
+    private fun convert(
+        file: File, audioSource: File, trackIndex: Int, trackFormat: MediaFormat, done: String,
+        bitrate: Int? = null, kept: String = "xHE-AAC kept, conversion failed"
+    ): Result {
         if (!RuntimeManager.ffmpegLocation.isAvailable) {
-            return Result(false, "Audio: xHE-AAC kept (ffmpeg not available)")
+            return Result(false, "Audio: ${kept.substringBefore(",")} (ffmpeg not available)")
         }
 
         val m4a = File(file.parentFile, "${file.nameWithoutExtension}.aac-lc.tmp.m4a")
-        val output = File(file.parentFile, "${file.nameWithoutExtension}.aac-lc.tmp.${file.extension}")
+        val output = File(file.parentFile, "${file.nameWithoutExtension}.out.tmp.${file.extension}")
         return try {
-            val sampleRate = transcode(audioSource, trackIndex, trackFormat, m4a)
+            val sampleRate = transcode(audioSource, trackIndex, trackFormat, m4a, bitrate)
             remux(file, m4a, sampleRate, output)
             if (!output.isFile || output.length() == 0L) error("ffmpeg wrote no file")
             if (!file.delete() || !output.renameTo(file)) error("couldn't replace the file")
             Result(true, "Audio: $done")
         } catch (e: Throwable) {
             output.delete()
-            Result(false, "Audio: xHE-AAC kept, conversion failed (${e.message ?: e.javaClass.simpleName})")
+            Result(false, "Audio: $kept (${e.message ?: e.javaClass.simpleName})")
         } finally {
             m4a.delete()
         }
@@ -247,10 +268,11 @@ object XheAacConverter {
         else -> 64_000 * channels
     }
 
-    private fun createEncoder(sampleRate: Int, channels: Int): MediaCodec {
+    private fun createEncoder(sampleRate: Int, channels: Int, bitrate: Int?): MediaCodec {
         val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, channels).apply {
             setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
-            setInteger(MediaFormat.KEY_BIT_RATE, bitrateFor(channels))
+            // a chosen bitrate is for stereo; mono gets two thirds of it
+            setInteger(MediaFormat.KEY_BIT_RATE, bitrate?.let { if (channels <= 1) it * 2 / 3 else it } ?: bitrateFor(channels))
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 256 * 1024)
         }
         // Android's own encoder first: its delay is the one cut above
@@ -267,7 +289,7 @@ object XheAacConverter {
     }
 
     /** Decodes the xHE-AAC track and encodes it to AAC-LC in [out]; returns the sample rate. */
-    private fun transcode(src: File, trackIndex: Int, inputFormat: MediaFormat, out: File): Int {
+    private fun transcode(src: File, trackIndex: Int, inputFormat: MediaFormat, out: File, bitrate: Int? = null): Int {
         val startTime = System.currentTimeMillis()
         val extractor = MediaExtractor()
         var decoder: MediaCodec? = null
@@ -329,7 +351,7 @@ object XheAacConverter {
                         }
                         sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                         channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                        if (encoder == null) encoder = createEncoder(sampleRate, channels)
+                        if (encoder == null) encoder = createEncoder(sampleRate, channels, bitrate)
                     } else if (o >= 0) {
                         if (info.size > 0) {
                             val buffer = decoder.getOutputBuffer(o)!!

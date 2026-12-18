@@ -241,11 +241,16 @@ class QuickFormatBottomSheetDialog : BottomSheetDialogFragment() {
         val aac = realAudio.firstOrNull { it.first == "m4a" }?.second
         val m4a = QuickFormats.audioFormats().first { it.format_id == QuickFormats.AUDIO_M4A }
         val m4aFormat = aac ?: m4a
-        // the stream's real bitrate, else YouTube's usual one (approximate)
-        val m4aKbps = aac?.let { QuickFormats.kbps(it) }
+        // the stream's real bitrate, else YouTube's usual one (approximate); an Instagram post with a login
+        // gets the app's audio as AAC at the audio bitrate instead (see DownloadWorker)
+        val appAudioKbps = GlassCard.instagramAppAudioBitrate(requireContext(), item)
+            ?.removeSuffix("k")?.toIntOrNull()
+        val m4aKbps = appAudioKbps ?: aac?.let { QuickFormats.kbps(it) }
+        val m4aSize = if (appAudioKbps != null) QuickFormats.mp3SizeEstimate(aac, item.duration, appAudioKbps)
+            else aac?.filesize?.takeIf { it > 0 }
         addRow(list, m4a.format_note, if (m4aKbps != null) "$m4aKbps kbps" else "≈${QuickFormats.USUAL_AAC_KBPS} kbps",
-            "AAC · ${getString(R.string.quick_source_audio)}",
-            aac?.filesize?.takeIf { it > 0 }?.let { FileUtil.convertFileSize(it) },
+            "AAC · ${getString(if (appAudioKbps != null) R.string.quick_instagram_app_audio else R.string.quick_source_audio)}",
+            m4aSize?.let { FileUtil.convertFileSize(it) },
             marked("a:m4a", isAudioSelected(m4aFormat, m4a.container))) {
             pick(QuickPick(DownloadType.audio, m4aFormat, audioContainer = m4a.container), "a:m4a")
         }

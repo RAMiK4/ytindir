@@ -359,16 +359,16 @@ object QuickFormats {
     const val MP3_SOURCE_LABEL = "Opus → MP3"
 
     /**
-     * The size of a [MP3_KBPS] MP3 of the link: its length from the AAC stream (size and bitrate),
+     * The size of a [kbps] (by default [MP3_KBPS]) MP3 or AAC of the link: its length from the AAC stream (size and bitrate),
      * else from the card's duration ("1:02:03"), null if neither is known.
      */
-    fun mp3SizeEstimate(aac: Format?, duration: String): Long? {
+    fun mp3SizeEstimate(aac: Format?, duration: String, kbps: Int = MP3_KBPS): Long? {
         val seconds = aac?.let { f ->
             val kbps = f.tbrValue()
             if (f.filesize > 0 && kbps > 0) f.filesize * 8 / (kbps * 1000) else null
         }?.toDouble() ?: duration.split(":").mapNotNull { it.trim().toIntOrNull() }
             .takeIf { it.isNotEmpty() && duration.isNotBlank() }
             ?.fold(0) { total, part -> total * 60 + part }?.toDouble()
-        return seconds?.takeIf { it > 0 }?.let { (it * MP3_KBPS * 1000 / 8).toLong() }
+        return seconds?.takeIf { it > 0 }?.let { (it * kbps * 1000 / 8).toLong() }
     }
 }

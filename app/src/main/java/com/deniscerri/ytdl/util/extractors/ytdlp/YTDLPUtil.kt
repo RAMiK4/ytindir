@@ -151,14 +151,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
      * best video streams are AV1, HEVC or HDR VP9. So the video stays the website's and only the app's
      * audio is downloaded on its own after it (then converted to AAC-LC, see XheAacConverter).
      */
-    fun canUseInstagramAppAudio(url: String): Boolean {
-        if (SocialMediaUtil.siteOf(url) != SocialMediaUtil.Site.INSTAGRAM) return false
-        if (!useCookiesFor(url)) return false
-        if (!sharedPreferences.getBoolean("instagram_app_api", true)) return false
-        var session = false
-        FileUtil.getCookieFile(context) { session = SocialMediaUtil.hasInstagramSession(File(it)) }
-        return session
-    }
+    fun canUseInstagramAppAudio(url: String): Boolean = canUseInstagramAppAudio(context, url)
 
     /** Downloads the post's audio through Instagram's app API into [dir]; null when it fails. */
     suspend fun downloadInstagramAppAudio(url: String, dir: File, processId: String): File? {
@@ -201,13 +194,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
      * YTindir: whether yt-dlp gets the cookies for [url]: not for Instagram posts while the saved
      * Instagram session is known to be logged out (see SocialMediaUtil.isInstagramSessionStale).
      */
-    fun useCookiesFor(url: String?): Boolean {
-        if (!sharedPreferences.getBoolean("use_cookies", false)) return false
-        if (SocialMediaUtil.siteOf(url) != SocialMediaUtil.Site.INSTAGRAM) return true
-        var stale = false
-        FileUtil.getCookieFile(context) { stale = SocialMediaUtil.isInstagramSessionStale(sharedPreferences, File(it)) }
-        return !stale
-    }
+    fun useCookiesFor(url: String?): Boolean = useCookiesFor(context, url)
 
     /**
      * YTindir: an Instagram post that failed with the cookies gets one more try as a logged-out
@@ -2180,5 +2167,25 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         const val INSTAGRAM_APP_API_ARGS = "instagram:app_id=ios"
         const val INSTAGRAM_IOS_USER_AGENT = "Instagram 361.0.0.35.82 (iPhone14,5; iOS 17_6; en_US; en; " +
             "scale=3.00; 1170x2532; 674117118) AppleWebKit/420+"
+
+        /** see the instance's useCookiesFor */
+        fun useCookiesFor(context: Context, url: String?): Boolean {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            if (!prefs.getBoolean("use_cookies", false)) return false
+            if (SocialMediaUtil.siteOf(url) != SocialMediaUtil.Site.INSTAGRAM) return true
+            var stale = false
+            FileUtil.getCookieFile(context) { stale = SocialMediaUtil.isInstagramSessionStale(prefs, File(it)) }
+            return !stale
+        }
+
+        /** see the instance's canUseInstagramAppAudio; also for the download card's labels */
+        fun canUseInstagramAppAudio(context: Context, url: String): Boolean {
+            if (SocialMediaUtil.siteOf(url) != SocialMediaUtil.Site.INSTAGRAM) return false
+            if (!useCookiesFor(context, url)) return false
+            if (!PreferenceManager.getDefaultSharedPreferences(context).getBoolean("instagram_app_api", true)) return false
+            var session = false
+            FileUtil.getCookieFile(context) { session = SocialMediaUtil.hasInstagramSession(File(it)) }
+            return session
+        }
     }
 }

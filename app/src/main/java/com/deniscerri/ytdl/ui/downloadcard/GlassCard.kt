@@ -42,6 +42,10 @@ import com.deniscerri.ytdl.database.models.DownloadItem
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.QuickFormats
+import com.deniscerri.ytdl.util.SocialMediaUtil
+import com.deniscerri.ytdl.util.XheAacConverter
+import com.deniscerri.ytdl.util.extractors.ytdlp.YTDLPUtil
+import androidx.preference.PreferenceManager
 
 /**
  * YTindir: the parts of the glass download card the audio and video tabs share: the quality capsules,
@@ -238,6 +242,21 @@ object GlassCard {
         }
     }
 
+    /**
+     * YTindir: the bitrate ("192k") an Instagram audio download gets when it is made from the app's
+     * audio (an Instagram login in the cookies, the "App quality" setting; see DownloadWorker), else null
+     */
+    fun instagramAppAudioBitrate(context: Context, item: DownloadItem): String? {
+        if (item.downloadSections.isNotBlank()) return null
+        if (SocialMediaUtil.siteOf(item.url) != SocialMediaUtil.Site.INSTAGRAM) return null
+        if (!YTDLPUtil.canUseInstagramAppAudio(context, item.url)) return null
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val chosen = item.audioPreferences.bitrate.takeIf { it.matches(Regex("""\d{2,3}k""")) }
+            ?: prefs.getString("audio_bitrate", "")!!.takeIf { it.matches(Regex("""\d{2,3}k""")) }
+            ?: "192k"
+        return "${chosen.removeSuffix("k").toInt().coerceIn(64, 320)}k"
+    }
+
     /** the item's file type ("mp3"), null for the default one */
     fun chosenContainer(context: Context, item: DownloadItem): String? = item.container.lowercase()
         .takeUnless { it.isBlank() || it == "default" || it == context.getString(R.string.defaultValue).lowercase() }
@@ -251,6 +270,22 @@ object GlassCard {
         val parts = mutableListOf<String>()
         val bitrate = item.audioPreferences.bitrate.takeIf { it.isNotBlank() }
         val container = chosenContainer(context, item)
+        // an Instagram post's audio made from the app's audio: "Instagram app audio · AAC 192k"
+        instagramAppAudioBitrate(context, item)?.let { k ->
+            val target = when {
+                format.format_id == QuickFormats.AUDIO_MP3 -> "mp3"
+                container == null -> "m4a"
+                else -> container
+            }
+            if (target in XheAacConverter.audioDownloadExtensions) {
+                val label = when (target) {
+                    "mp3" -> "MP3 $k"
+                    "m4a", "aac" -> "AAC $k"
+                    else -> target.uppercase()
+                }
+                return listOf(context.getString(R.string.quick_instagram_app_audio), label)
+            }
+        }
         when {
             format.format_id == QuickFormats.AUDIO_MP3 -> {
                 parts.add(QuickFormats.MP3_SOURCE_LABEL)

@@ -741,6 +741,7 @@
     <string name="quick_hint_recommended">Önerilen</string>
     <string name="quick_hint_smaller_file">Daha küçük dosya</string>
     <string name="quick_source_audio">Kaynak ses</string>
+    <string name="quick_instagram_app_audio">Instagram uygulama sesi</string>
     <string name="quick_original_size">Orijinal boyut</string>
     <string name="quick_thumbnail_saved">Küçük resim kaydedildi</string>
 
