@@ -181,21 +181,34 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         val single = downloadFromInstagramApp(url, dir, "b[format_id!*=dash][vcodec!=none]/b[format_id!*=dash]", "app_video")
         val singleInfo = single.getOrNull()?.let { XheAacConverter.inspectAac(it) }
         notes.add("video: " + (single.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(120)})" } ?: describe(singleInfo)))
-        val best = listOfNotNull(
+        val candidates = mutableListOf(
             dash.getOrNull()?.let { f -> dashInfo?.let { f to it } },
             single.getOrNull()?.let { f -> singleInfo?.let { f to it } }
-        ).maxByOrNull { it.second.kbps }?.first
+        )
+        // the website's own single-file video (read with the account), when the app gave nothing good
+        if (candidates.filterNotNull().none { it.second.kbps >= GOOD_APP_AUDIO_KBPS }) {
+            val web = downloadFromInstagramApp(url, dir, "b[format_id!*=dash][vcodec!=none]/b[format_id!*=dash]", "web_video", app = false)
+            val webInfo = web.getOrNull()?.let { XheAacConverter.inspectAac(it) }
+            notes.add("website video: " + (web.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(120)})" } ?: describe(webInfo)))
+            candidates.add(web.getOrNull()?.let { f -> webInfo?.let { f to it } })
+        }
+        val best = candidates.filterNotNull().maxByOrNull { it.second.kbps }?.first
         return InstagramAppAudio(best, notes.joinToString("; "))
     }
 
-    private suspend fun downloadFromInstagramApp(url: String, dir: File, format: String, name: String): Result<File> = runCatching {
+    private suspend fun downloadFromInstagramApp(url: String, dir: File, format: String, name: String, app: Boolean = true): Result<File> = runCatching {
         val request = YTDLRequest(url)
         FileUtil.getCookieFile(context) { request.addOption("--cookies", it) }
         // our Instagram story plugin too (stories get the app's audio the same way)
         request.addOption("--plugin-dirs", FileUtil.getBundledYTDLPPluginsPath(context))
-        request.addOption("--extractor-args", INSTAGRAM_APP_API_ARGS)
-        // the app API answers anything but its own app with "HTTP Error 400"
-        request.addOption("--add-headers", "User-Agent:$INSTAGRAM_IOS_USER_AGENT")
+        if (app) {
+            request.addOption("--extractor-args", INSTAGRAM_APP_API_ARGS)
+            // the app API answers anything but its own app with "HTTP Error 400"
+            request.addOption("--add-headers", "User-Agent:$INSTAGRAM_IOS_USER_AGENT")
+        } else {
+            // the website as the browser the login was made in
+            request.addOption("--user-agent", SocialMediaUtil.instagramUserAgent(context))
+        }
         request.addOption("--no-playlist")
         request.addOption("--no-mtime")
         request.addOption("-f", format)

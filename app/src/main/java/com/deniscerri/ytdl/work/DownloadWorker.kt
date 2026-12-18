@@ -313,6 +313,9 @@ class DownloadWorker(
                                 (tiktokSource?.let { "${it.note}\n" } ?: "") +
                                 "Command:\n$commandString \n\n"
                         val logString = StringBuilder(initialLogDetails)
+                        // YTindir: what the app did after yt-dlp (H.264, Instagram app audio...), which the
+                        // saved log keeps under yt-dlp's output when it is written again at the end
+                        val postNotes = StringBuilder()
                         val logItem = LogItem(
                             0,
                             downloadItem.title.ifBlank { downloadItem.playlistTitle.ifEmpty { downloadItem.url } },
@@ -438,6 +441,7 @@ class DownloadWorker(
                                             WorkerEventBus.post(WorkerProgress(p, text, downloadItem.id, downloadItem.logID))
                                         } ?: return@forEach
                                         logString.append("${result.note}\n")
+                                        postNotes.append("${result.note}\n")
                                         if (logDownloads) runCatching { logRepo.update(result.note, logItem.id) }
                                     }
                                 }
@@ -471,6 +475,7 @@ class DownloadWorker(
                                         }.getOrElse { e -> "Audio: Instagram app audio failed (${e.message}), website audio kept" }
                                         audioDir.deleteRecursively()
                                         logString.append("$note\n")
+                                        postNotes.append("$note\n")
                                         if (logDownloads) runCatching { logRepo.update(note, logItem.id) }
                                     }
                                 }
@@ -495,6 +500,7 @@ class DownloadWorker(
                                         }.getOrElse { e -> "Audio: Instagram app audio failed (${e.message}), website audio kept" }
                                         audioDir.deleteRecursively()
                                         logString.append("$note\n")
+                                        postNotes.append("$note\n")
                                         if (logDownloads) runCatching { logRepo.update(note, logItem.id) }
                                     }
                                     mediaFiles.forEach { f ->
@@ -503,6 +509,7 @@ class DownloadWorker(
                                         }.getOrNull() ?: return@forEach
                                         WorkerEventBus.post(WorkerProgress(100, result.note, downloadItem.id, downloadItem.logID))
                                         logString.append("${result.note}\n")
+                                        postNotes.append("${result.note}\n")
                                         if (logDownloads) runCatching { logRepo.update(result.note, logItem.id) }
                                     }
                                 }
@@ -754,7 +761,7 @@ class DownloadWorker(
                                 dao.delete(downloadItem.id)
 
                                 if (logDownloads) {
-                                    logRepo.update(initialLogDetails + it.out, logItem.id, true)
+                                    logRepo.update(initialLogDetails + it.out + (if (postNotes.isNotEmpty()) "\n$postNotes" else ""), logItem.id, true)
                                 }
                             }
 
