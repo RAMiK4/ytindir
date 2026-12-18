@@ -58,6 +58,14 @@ object RuntimeManager {
     var initialized = false
         private set
 
+    @Volatile
+    var initError: Throwable? = null
+        private set
+
+    // the first launch unpacks every package, which can take well over 30 seconds on a slow phone
+    @Volatile
+    private var initInProgress = false
+
     private var initLatch = CountDownLatch(1)
     private val initLock = Any()
 
@@ -93,6 +101,7 @@ object RuntimeManager {
         synchronized(initLock) {
             if (initialized) return
 
+            initInProgress = true
             runBlocking(Dispatchers.IO) {
                 try {
                     val baseDir = File(appContext.noBackupFilesDir, BASENAME).apply { if (!exists()) mkdir() }
@@ -194,11 +203,14 @@ object RuntimeManager {
                     // YTindir: gallery-dl for images; a failure here must not stop yt-dlp from working
                     runCatching { GalleryDl.init(appContext) }
 
+                    initError = null
                     initialized = true
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     e.printStackTrace()
+                    initError = e
                     initialized = false
                 } finally {
+                    initInProgress = false
                     initLatch.countDown()
                     updateLatch.countDown()
                 }
@@ -271,9 +283,19 @@ object RuntimeManager {
     }
 
     fun assertInit() {
-        val success = initLatch.await(30, TimeUnit.SECONDS)
-        if (!success || !initialized) {
-            throw IllegalStateException("Instance not initialized")
+        var success = initLatch.await(30, TimeUnit.SECONDS)
+        // still unpacking: keep waiting instead of failing in the middle of it
+        if (!success && initInProgress) {
+            success = initLatch.await(5, TimeUnit.MINUTES)
+        }
+        if (!success) {
+            val state = if (initInProgress) "still running after 5 minutes" else "it was never started"
+            throw IllegalStateException("Instance not initialized: timed out waiting for initialization, $state")
+        }
+        if (!initialized) {
+            val error = initError
+            val reason = error?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "unknown error"
+            throw IllegalStateException("Instance not initialized: $reason", error)
         }
     }
 
