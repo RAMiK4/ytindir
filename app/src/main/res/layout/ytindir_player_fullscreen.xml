@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- YTindir: the preview player in full screen: the same controls on black; a wide video is turned
-     sideways (see ResultCardDetailsDialog), so the phone needn't be rotated and the card stays as it was -->
+     sideways (see ResultCardDetailsDialog), so the phone needn't be rotated and the card stays as it was.
+     A TextureView, because a SurfaceView's picture doesn't turn with its view: the controls turned and
+     the picture stayed upright, squeezed into the tall screen. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/fullscreen_root"
@@ -29,6 +31,7 @@
         app:show_timeout="3000"
         app:show_vr_button="false"
         app:shutter_background_color="@android:color/black"
+        app:surface_type="texture_view"
         app:unplayed_color="#33FFFFFF"
         app:use_controller="true" />
 
