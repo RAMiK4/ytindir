@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
@@ -14,7 +15,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.DisplayMetrics
+import android.provider.Settings
 import android.view.Gravity
+import android.view.OrientationEventListener
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -35,7 +38,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Tracks
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -66,6 +71,7 @@ import com.deniscerri.ytdl.util.GlassBackdrop
 import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.deniscerri.ytdl.util.VideoPlayerUtil
+import com.deniscerri.ytdl.util.YoutubeThumbnail
 import com.deniscerri.ytdl.util.WorkerEventBus
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -279,8 +285,14 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
 
 
         downloadThumb.isVisible = item.thumb.isNotBlank()
+        // YTindir: the largest cover the video has (maxresdefault, else the next size), not the list's small one
         downloadThumb.setOnClickListener {
-            UiUtil.openLinkIntent(requireContext(), item.thumb)
+            lifecycleScope.launch {
+                val largest = withContext(Dispatchers.IO) {
+                    YoutubeThumbnail.largestUrl(item.url) ?: YoutubeThumbnail.largestUrl(item.thumb)
+                }
+                runCatching { UiUtil.openLinkIntent(requireContext(), largest ?: item.thumb) }
+            }
         }
 
         shareLink.isVisible = item.url.isNotBlank()
@@ -332,7 +344,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         // YTindir: the links to play: the ones the result already has, else NewPipe's (YouTube) or yt-dlp's.
         // A stream that won't play gets one more try with fresh links from yt-dlp before the note shows.
         var retried = false
-        fun play(fresh: Boolean) {
+        fun play(fresh: Boolean, startAt: Long = 0L) {
             playerError.isVisible = false
             loading.isVisible = true
             lifecycleScope.launch {
@@ -357,6 +369,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
                         player.setMediaItem(MediaItem.fromUri(Uri.parse(urls[0])))
                     }
 
+                    if (startAt > 0) player.seekTo(startAt)
                     player.prepare()
                     player.play()
                 } catch (e: Exception) {
@@ -385,6 +398,20 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
                 cover.isVisible = false
             }
 
+            // a video stream that came without its sound (the saved or NewPipe's links): one more try with
+            // yt-dlp's, which give the picture and the sound together
+            override fun onTracksChanged(tracks: Tracks) {
+                if (tracks.groups.isEmpty() || retried) return
+                if (tracks.containsType(C.TRACK_TYPE_VIDEO) && !tracks.containsType(C.TRACK_TYPE_AUDIO)) {
+                    retried = true
+                    item.urls = ""
+                    val position = player.currentPosition
+                    player.stop()
+                    player.clearMediaItems()
+                    play(fresh = true, startAt = position)
+                }
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 error.printStackTrace()
                 cover.isVisible = true
@@ -407,6 +434,8 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         }
 
         play(fresh = false)
+
+        startOrientationWatch()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -446,6 +475,11 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         }
     }
 
+    override fun onDestroyView() {
+        stopOrientationWatch()
+        super.onDestroyView()
+    }
+
     override fun onCancel(dialog: DialogInterface) {
         super.onCancel(dialog)
         cleanUp()
@@ -458,6 +492,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
 
 
     private fun cleanUp(){
+        stopOrientationWatch()
         kotlin.runCatching {
             val player = videoView.player ?: fullscreenPlayerView?.player
             fullscreenDialog?.setOnDismissListener(null)
@@ -470,6 +505,83 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
     }
 
     private var fullscreenPlayerView: PlayerView? = null
+    private var fullscreenRoot: View? = null
+    // the full screen video's turn on an upright screen: 90 for a phone turned to the left, -90 to the right
+    private var fullscreenTurn = 90f
+
+    private var orientationListener: OrientationEventListener? = null
+    private var savedOrientation: Int? = null
+    private var sensorTurn = 0f
+    private var pendingTurn: Float? = null
+    private var pendingSince = 0L
+
+    /**
+     * YTindir: the activity is rebuilt when the screen turns, which would close the player (and crashed
+     * the app). While the card is open on an upright phone the screen keeps its orientation, and turning
+     * the phone sideways (with auto-rotate on) opens the video in full screen, turned to match; turning
+     * it back upright returns it to the card.
+     */
+    private fun startOrientationWatch() {
+        val activity = activity ?: return
+        if (resources.getBoolean(R.bool.isTablet) ||
+            resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT) return
+        if (savedOrientation == null) {
+            savedOrientation = activity.requestedOrientation
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        }
+        if (orientationListener != null) return
+        orientationListener = object : OrientationEventListener(requireContext()) {
+            override fun onOrientationChanged(orientation: Int) {
+                if (orientation == ORIENTATION_UNKNOWN) return
+                val turn = when (orientation) {
+                    in 0..25, in 335..359 -> 0f
+                    in 60..120 -> -90f
+                    in 240..300 -> 90f
+                    else -> return
+                }
+                val now = System.currentTimeMillis()
+                if (turn != pendingTurn) {
+                    pendingTurn = turn
+                    pendingSince = now
+                    return
+                }
+                // the same side for a moment, not a shake
+                if (now - pendingSince < 350 || turn == sensorTurn) return
+                sensorTurn = turn
+                onPhoneTurned(turn)
+            }
+        }.also { if (it.canDetectOrientation()) it.enable() }
+    }
+
+    private fun stopOrientationWatch() {
+        orientationListener?.disable()
+        orientationListener = null
+        savedOrientation?.let { saved -> runCatching { activity?.requestedOrientation = saved } }
+        savedOrientation = null
+    }
+
+    private fun autoRotateOn(): Boolean = runCatching {
+        Settings.System.getInt(requireContext().contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+    }.getOrDefault(false)
+
+    private fun onPhoneTurned(turn: Float) {
+        if (!isAdded || !autoRotateOn()) return
+        val fullDialog = fullscreenDialog
+        if (turn == 0f) {
+            fullDialog?.dismiss()
+            return
+        }
+        fullscreenTurn = turn
+        if (fullDialog != null) {
+            fullscreenRoot?.requestLayout()
+            return
+        }
+        val player = videoView.player ?: return
+        val size = player.videoSize
+        if (size.width > 0 && size.height > 0 && size.width * size.pixelWidthHeightRatio > size.height) {
+            videoView.setFullscreenButtonState(true)
+        }
+    }
 
     /**
      * YTindir: the player in full screen, in a black window of its own, so the card and the activity stay
@@ -508,6 +620,9 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         fullDialog.setOnDismissListener {
             fullscreenDialog = null
             fullscreenPlayerView = null
+            fullscreenRoot = null
+            // the next time (the button on an upright phone) the usual turn
+            if (sensorTurn == 0f) fullscreenTurn = 90f
             runCatching {
                 PlayerView.switchTargetView(player, fullView, videoView)
                 videoView.setFullscreenButtonState(false)
@@ -521,12 +636,13 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
             val w = v.width
             val h = v.height
             val turn = wide && h > w
+            val rotation = if (turn) fullscreenTurn else 0f
             val lp = fullView.layoutParams as FrameLayout.LayoutParams
             val targetW = if (turn) h else ViewGroup.LayoutParams.MATCH_PARENT
             val targetH = if (turn) w else ViewGroup.LayoutParams.MATCH_PARENT
-            if (lp.width != targetW || lp.height != targetH || fullView.rotation != (if (turn) 90f else 0f)) {
+            if (lp.width != targetW || lp.height != targetH || fullView.rotation != rotation) {
                 v.post {
-                    fullView.rotation = if (turn) 90f else 0f
+                    fullView.rotation = rotation
                     fullView.layoutParams = FrameLayout.LayoutParams(targetW, targetH, Gravity.CENTER)
                 }
             }
@@ -534,6 +650,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
 
         fullscreenDialog = fullDialog
         fullscreenPlayerView = fullView
+        fullscreenRoot = root
         PlayerView.switchTargetView(player, videoView, fullView)
         fullDialog.show()
     }
