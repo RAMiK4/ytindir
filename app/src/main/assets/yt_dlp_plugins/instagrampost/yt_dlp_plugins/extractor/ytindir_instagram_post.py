@@ -26,6 +26,14 @@ class YTindirInstagramIE(InstagramIE, plugin_name='ytindir'):
     _IOS_USER_AGENT = (
         'Instagram 361.0.0.35.82 (iPhone14,5; iOS 17_6; en_US; en; '
         'scale=3.00; 1170x2532; 674117118)')
+    # a newer iPhone app, and the Android app (its own app id)
+    _IOS_NEW_USER_AGENT = (
+        'Instagram 410.1.0.28.91 (iPhone16,2; iOS 18_6; en_US; en; '
+        'scale=3.00; 1290x2796; 851218512)')
+    _ANDROID_APP_ID = '567067343352427'
+    _ANDROID_USER_AGENT = (
+        'Instagram 410.0.0.53.71 Android (34/14; 480dpi; 1080x2400; vivo; V2309A; PD2309; '
+        'qcom; en_US; 851218633)')
 
     def _instagram_cookies(self):
         return [c for c in self.cookiejar if 'instagram.com' in (c.domain or '')]
@@ -67,14 +75,18 @@ class YTindirInstagramIE(InstagramIE, plugin_name='ytindir'):
                 'Accept': '*/*',
             }), ('items', 0, {dict}))
 
-    def _ios_app_headers(self, full):
+    def _ios_app_headers(self, full, user_agent=None, app_id=None):
         """
         The headers of the iPhone app. [full] adds what the app itself sends (its capabilities,
         device and session ids, the account's ids and CSRF token from the cookies), without the
         website's Origin: a website login read as the app is answered "something went wrong"
         when it looks like neither.
         """
-        headers = {'User-Agent': self._IOS_USER_AGENT, 'X-IG-App-ID': self._IOS_APP_ID, 'Accept': '*/*'}
+        headers = {
+            'User-Agent': user_agent or self._IOS_USER_AGENT,
+            'X-IG-App-ID': app_id or self._IOS_APP_ID,
+            'Accept': '*/*',
+        }
         if not full:
             return headers
         cookies = self._get_cookies('https://www.instagram.com/')
@@ -119,22 +131,25 @@ class YTindirInstagramIE(InstagramIE, plugin_name='ytindir'):
         for name, morsel in self._get_cookies('https://www.instagram.com/').items():
             self._set_cookie('.instagram.com', name, morsel.value)
         failures = []
-        for name, headers in (
-            ('app headers', self._ios_app_headers(True)),
-            ('plain', self._ios_app_headers(False)),
-            ('yt-dlp', {**self._api_headers, 'User-Agent': self._IOS_USER_AGENT}),
+        pk = _id_to_pk(video_id)
+        for name, base, headers in (
+            ('iPhone', self._APP_API, self._ios_app_headers(True)),
+            ('new iPhone', self._APP_API, self._ios_app_headers(True, self._IOS_NEW_USER_AGENT)),
+            ('Android', self._APP_API, self._ios_app_headers(True, self._ANDROID_USER_AGENT, self._ANDROID_APP_ID)),
+            ('iPhone on www', 'https://www.instagram.com/api/v1', self._ios_app_headers(True)),
+            ('plain', self._APP_API, self._ios_app_headers(False)),
         ):
             try:
                 data = self._download_json(
-                    f'{self._APP_API}/media/{_id_to_pk(video_id)}/info/', video_id,
+                    f'{base}/media/{pk}/info/', video_id,
                     f'Downloading video info (app, {name})', headers=headers)
             except ExtractorError as e:
                 failures.append(f'{name}: ' + (f'HTTP {e.cause.status}' if isinstance(e.cause, HTTPError) else (e.msg or type(e).__name__)[:80]))
                 continue
             item = traverse_obj(data, ('items', 0, {dict}))
             if item:
-                if failures:
-                    self.report_warning(f'The app API answered with {name} ({"; ".join(failures)} before)')
+                # (YTindir reads this line for its download log)
+                self.to_screen(f'YTindir app API: answered as {name}' + (f' ({"; ".join(failures)} before)' if failures else ''))
                 return self._extract_product(item)
             answer = ', '.join(f'{k}={str(v)[:60]}' for k, v in (data or {}).items() if k != 'items') or 'nothing'
             failures.append(f'{name}: {answer}')

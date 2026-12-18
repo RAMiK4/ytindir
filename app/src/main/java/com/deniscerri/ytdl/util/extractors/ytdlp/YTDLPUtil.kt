@@ -170,28 +170,27 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         val notes = mutableListOf<String>()
         fun describe(info: XheAacConverter.AacInfo?) = info?.let { "${it.label} ${it.kbps}k" } ?: "no AAC"
 
+        lastAppApiAnswer = null
         val dash = downloadFromInstagramApp(url, dir, "ba[vcodec=none]", "app_audio")
         val dashInfo = dash.getOrNull()?.let { XheAacConverter.inspectAac(it) }
-        notes.add("DASH: " + (dash.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(400)})" } ?: describe(dashInfo)))
+        lastAppApiAnswer?.let { notes.add("app API answered as $it") }
+        notes.add("DASH: " + (dash.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(600)})" } ?: describe(dashInfo)))
+        // the app API refused the post: asking it again for the video would only add requests
+        val refused = dash.exceptionOrNull()?.message?.contains("app API gave no post") == true
         if (dashInfo != null && (dashInfo.isXhe || dashInfo.kbps >= GOOD_APP_AUDIO_KBPS) || !allowVideo) {
             return InstagramAppAudio(dash.getOrNull()?.takeIf { dashInfo != null }, notes.joinToString("; "))
         }
 
         // the app's progressive (single file) videos, not its DASH ones
-        val single = downloadFromInstagramApp(url, dir, "b[format_id!*=dash][vcodec!=none]/b[format_id!*=dash]", "app_video")
+        val single = if (refused) Result.failure(IllegalStateException("skipped, the app API refused the post"))
+            else downloadFromInstagramApp(url, dir, "b[format_id!*=dash][vcodec!=none]/b[format_id!*=dash]", "app_video")
         val singleInfo = single.getOrNull()?.let { XheAacConverter.inspectAac(it) }
-        notes.add("video: " + (single.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(400)})" } ?: describe(singleInfo)))
-        val candidates = mutableListOf(
+        notes.add("video: " + (single.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(600)})" } ?: describe(singleInfo)))
+        // (the website's single-file video has the same audio as its DASH: not tried)
+        val candidates = listOf(
             dash.getOrNull()?.let { f -> dashInfo?.let { f to it } },
             single.getOrNull()?.let { f -> singleInfo?.let { f to it } }
         )
-        // the website's own single-file video (read with the account), when the app gave nothing good
-        if (candidates.filterNotNull().none { it.second.kbps >= GOOD_APP_AUDIO_KBPS }) {
-            val web = downloadFromInstagramApp(url, dir, "b[format_id!*=dash][vcodec!=none]/b[format_id!*=dash]", "web_video", app = false)
-            val webInfo = web.getOrNull()?.let { XheAacConverter.inspectAac(it) }
-            notes.add("website video: " + (web.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(400)})" } ?: describe(webInfo)))
-            candidates.add(web.getOrNull()?.let { f -> webInfo?.let { f to it } })
-        }
         val best = candidates.filterNotNull().maxByOrNull { it.second.kbps }?.first
         return InstagramAppAudio(best, notes.joinToString("; "))
     }
@@ -216,12 +215,17 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         request.addOption("-o", "$name.%(ext)s")
         val proxy = sharedPreferences.getString("proxy", "")
         if (!proxy.isNullOrBlank()) request.addOption("--proxy", proxy)
-        RuntimeManager.getInstance().runKillable { id ->
+        val response = RuntimeManager.getInstance().runKillable { id ->
             RuntimeManager.getInstance().execute(request, id)
         }
+        // which way the app API answered (see the post plugin), for the download log
+        lastAppApiAnswer = (response.out + "\n" + response.err).lineSequence()
+            .firstOrNull { it.contains("YTindir app API: answered as") }?.substringAfter("answered as ")?.trim()
         dir.listFiles()?.firstOrNull { it.isFile && it.name.startsWith("$name.") && !it.name.endsWith(".part") }
             ?: error("no file")
     }
+
+    private var lastAppApiAnswer: String? = null
 
     /**
      * YTindir: for an Instagram link with an Instagram login in the cookies, the browser the login
