@@ -831,4 +831,5 @@
     <string name="accent_classic">Classic</string>
     <string name="download_card_container_locked">Crop and compatibility mode keep the file type</string>
     <string name="download_card_no_space">Not enough space · %1$s free</string>
+    <string name="player_unavailable">This video can\'t be played here</string>
 </resources>

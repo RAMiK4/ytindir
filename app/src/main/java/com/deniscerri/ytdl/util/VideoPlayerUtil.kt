@@ -15,7 +15,7 @@ object VideoPlayerUtil {
     private const val MINIMUM_BUFFER_DURATION = 1000 * 5 //exo default is 50s
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    fun buildPlayer(context: Context) : ExoPlayer {
+    fun buildPlayer(context: Context, seekIncrementMs: Long? = null) : ExoPlayer {
         val dataSourceFactory = DefaultDataSource.Factory(context)
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
@@ -34,6 +34,13 @@ object VideoPlayerUtil {
             .build()
 
         return ExoPlayer.Builder(context)
+            .apply {
+                // YTindir: the details card's player rewinds and skips by the same step both ways
+                if (seekIncrementMs != null) {
+                    setSeekBackIncrementMs(seekIncrementMs)
+                    setSeekForwardIncrementMs(seekIncrementMs)
+                }
+            }
             .setUsePlatformDiagnostics(false)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setTrackSelector(DefaultTrackSelector(context))

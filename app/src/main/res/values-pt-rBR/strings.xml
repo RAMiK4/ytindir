@@ -843,4 +843,5 @@
     <string name="accent_classic">Clássico</string>
     <string name="download_card_container_locked">Cortar a imagem e o modo de compatibilidade fixam o tipo de arquivo</string>
     <string name="download_card_no_space">Espaço insuficiente · %1$s livres</string>
+    <string name="player_unavailable">Este vídeo não pode ser reproduzido aqui</string>
 </resources>

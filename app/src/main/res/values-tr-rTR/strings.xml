@@ -846,4 +846,5 @@
     <string name="accent_classic">Klasik</string>
     <string name="download_card_container_locked">Kırpma ve uyumluluk modu dosya türünü sabit tutar</string>
     <string name="download_card_no_space">Yer yetmiyor · %1$s boş</string>
+    <string name="player_unavailable">Bu video burada oynatılamıyor</string>
 </resources>

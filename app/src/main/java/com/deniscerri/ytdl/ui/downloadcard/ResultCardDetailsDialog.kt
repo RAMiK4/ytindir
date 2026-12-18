@@ -5,6 +5,7 @@ import android.app.Dialog
 import android.app.DownloadManager
 import android.content.Context
 import android.content.DialogInterface
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Canvas
@@ -13,20 +14,30 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.DisplayMetrics
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
@@ -50,6 +61,8 @@ import com.deniscerri.ytdl.database.viewmodel.YTDLPViewModel
 import com.deniscerri.ytdl.ui.adapter.ActiveDownloadMinifiedAdapter
 import com.deniscerri.ytdl.ui.adapter.GenericDownloadAdapter
 import com.deniscerri.ytdl.util.Extensions.setFullScreen
+import com.deniscerri.ytdl.util.FloatingNavUtil
+import com.deniscerri.ytdl.util.GlassBackdrop
 import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.deniscerri.ytdl.util.VideoPlayerUtil
@@ -58,11 +71,13 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.elevation.SurfaceColors
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
+import com.squareup.picasso.Picasso
 import it.xabaras.android.recyclerview.swipedecorator.RecyclerViewSwipeDecorator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -89,6 +104,9 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
     private lateinit var sharedPreferences: SharedPreferences
     private lateinit var dialogView : View
     private lateinit var item: ResultItem
+    // YTindir: the blurred cover behind the card's top, and the full screen player
+    private var backdrop: GlassBackdrop? = null
+    private var fullscreenDialog: Dialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -123,14 +141,26 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         super.setupDialog(dialog, style)
         val view = LayoutInflater.from(context).inflate(R.layout.result_card_details, null)
         dialog.setContentView(view)
-        dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
+        // YTindir: the navigation bar in the glass card's colour
+        dialog.window?.navigationBarColor = ContextCompat.getColor(requireContext(), R.color.glass_sheet_bg)
 
         dialog.setOnShowListener {
-            val behavior = BottomSheetBehavior.from(dialogView.parent as View)
+            val sheet = dialogView.parent as View
+            val behavior = BottomSheetBehavior.from(sheet)
+            // YTindir: the glass card's colour, round top corners and the blurred cover behind its top
+            backdrop = FloatingNavUtil.styleGlassSheet(sheet, dialogView).also { b ->
+                if (::item.isInitialized) b.load(item.thumb)
+            }
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             if(resources.getBoolean(R.bool.isTablet) || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE){
                 dialog.setFullScreen()
+            } else {
+                // the whole card at once, under the app's top bar; a swipe down closes it
+                behavior.skipCollapsed = true
+                behavior.maxHeight = FloatingNavUtil.glassSheetMaxHeight(requireActivity())
+                behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                sheet.requestLayout()
             }
         }
     }
@@ -158,8 +188,10 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         activeAdapter = ActiveDownloadMinifiedAdapter(this,requireActivity())
         queuedAdapter = GenericDownloadAdapter(this,requireActivity())
 
-        val bottomSheetLink = view.findViewById<MaterialButton>(R.id.bottom_sheet_link)
-        val downloadThumb = view.findViewById<MaterialButton>(R.id.download_thumb)
+        val downloadThumb = view.findViewById<Chip>(R.id.download_thumb)
+        val shareLink = view.findViewById<Chip>(R.id.share_link)
+        val cover = view.findViewById<ImageView>(R.id.player_cover)
+        val playerError = view.findViewById<TextView>(R.id.player_error)
         val title = view.findViewById<TextView>(R.id.title)
         val bottomInfo = view.findViewById<TextView>(R.id.bottom_info)
         val downloadMusic = view.findViewById<Button>(R.id.download_music)
@@ -236,22 +268,34 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         }
 
 
-        bottomSheetLink.text = item.url
-        bottomSheetLink.setOnClickListener{
-            UiUtil.openLinkIntent(requireContext(), item.url)
-        }
-        bottomSheetLink.setOnLongClickListener{
-            UiUtil.copyLinkToClipBoard(requireContext(), item.url)
-            true
-        }
-
         downloadThumb.isVisible = item.thumb.isNotBlank()
         downloadThumb.setOnClickListener {
             UiUtil.openLinkIntent(requireContext(), item.thumb)
         }
 
-        title.text = item.title
-        bottomInfo.text = item.author
+        shareLink.isVisible = item.url.isNotBlank()
+        shareLink.setOnClickListener {
+            runCatching {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, item.url)
+                    if (item.title.isNotBlank()) putExtra(Intent.EXTRA_SUBJECT, item.title)
+                }
+                startActivity(Intent.createChooser(send, getString(R.string.share)))
+            }
+        }
+
+        // YTindir: the title and "channel · site 🔗" centred, as on the download card: the site opens the
+        // link, the link icon copies it
+        title.text = item.title.ifBlank { item.url }
+        GlassCard.bindMeta(bottomInfo, item.author, item.url, showLink = true)
+        bottomInfo.isVisible = bottomInfo.text.isNotBlank()
+
+        // the cover until the video's first frame (it stays for a sound-only stream)
+        if (item.thumb.isNotBlank()) {
+            runCatching { Picasso.get().load(item.thumb).fit().centerCrop().into(cover) }
+        }
+        backdrop?.load(item.thumb)
 
         downloadMusic.setOnClickListener {
             onButtonClick(DownloadType.audio)
@@ -271,10 +315,35 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
 
 
         videoView = view.findViewById(R.id.video_view)
-        val player = VideoPlayerUtil.buildPlayer(requireContext())
+        val player = VideoPlayerUtil.buildPlayer(requireContext(), seekIncrementMs = 10_000L)
         videoView.player = player
 
-        val loading = view.findViewById<ProgressBar>(R.id.loading)
+        val loading = view.findViewById<View>(R.id.loading)
+
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                when (playbackState) {
+                    Player.STATE_BUFFERING -> loading.isVisible = true
+                    Player.STATE_READY, Player.STATE_ENDED -> loading.isVisible = false
+                    else -> {}
+                }
+            }
+
+            override fun onRenderedFirstFrame() {
+                cover.isVisible = false
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                loading.isVisible = false
+                cover.isVisible = true
+                playerError.isVisible = true
+            }
+        })
+
+        // YTindir: full screen: the same player in a black window over everything
+        videoView.setFullscreenButtonClickListener { full ->
+            if (full) enterFullscreen()
+        }
 
         lifecycleScope.launch {
             try {
@@ -287,7 +356,6 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
                 }
 
                 if (data.first.isEmpty()) throw Exception("No Data found!")
-                loading.isVisible = false
 
                 val urls = data.first
                 if (urls.size == 2){
@@ -306,6 +374,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
                 player.play()
             }catch (e: Exception){
                 loading.isVisible = false
+                playerError.isVisible = true
                 e.printStackTrace()
             }
         }
@@ -361,9 +430,83 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
 
     private fun cleanUp(){
         kotlin.runCatching {
-            videoView.player?.stop()
-            videoView.player?.release()
+            val player = videoView.player ?: fullscreenPlayerView?.player
+            fullscreenDialog?.setOnDismissListener(null)
+            fullscreenDialog?.dismiss()
+            fullscreenDialog = null
+            fullscreenPlayerView = null
+            player?.stop()
+            player?.release()
         }
+    }
+
+    private var fullscreenPlayerView: PlayerView? = null
+
+    /**
+     * YTindir: the player in full screen, in a black window of its own, so the card and the activity stay
+     * as they are (no rotation, which would rebuild them). A wide video on an upright screen is turned
+     * sideways: the phone is turned to watch it, as in any player. Back or the button returns it to the card.
+     */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun enterFullscreen() {
+        val player = videoView.player ?: return
+        if (fullscreenDialog != null) return
+        val context = requireContext()
+        // inflated with the activity's theme, so the bar takes the app's green
+        val root = LayoutInflater.from(context).inflate(R.layout.ytindir_player_fullscreen, null) as FrameLayout
+        val fullView = root.findViewById<PlayerView>(R.id.fullscreen_video_view)
+        val fullDialog = Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        fullDialog.setContentView(root)
+        fullDialog.window?.let { window ->
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                window.attributes = window.attributes.apply {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                hide(WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+
+        fullView.setFullscreenButtonClickListener { full ->
+            if (!full) fullDialog.dismiss()
+        }
+        fullView.setFullscreenButtonState(true)
+
+        fullDialog.setOnDismissListener {
+            fullscreenDialog = null
+            fullscreenPlayerView = null
+            runCatching {
+                PlayerView.switchTargetView(player, fullView, videoView)
+                videoView.setFullscreenButtonState(false)
+            }
+        }
+
+        // a wide video on an upright screen: turned a quarter, filling the screen's length
+        val size = player.videoSize
+        val wide = size.width > 0 && size.height > 0 && size.width * size.pixelWidthHeightRatio > size.height
+        root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val w = v.width
+            val h = v.height
+            val turn = wide && h > w
+            val lp = fullView.layoutParams as FrameLayout.LayoutParams
+            val targetW = if (turn) h else ViewGroup.LayoutParams.MATCH_PARENT
+            val targetH = if (turn) w else ViewGroup.LayoutParams.MATCH_PARENT
+            if (lp.width != targetW || lp.height != targetH || fullView.rotation != (if (turn) 90f else 0f)) {
+                v.post {
+                    fullView.rotation = if (turn) 90f else 0f
+                    fullView.layoutParams = FrameLayout.LayoutParams(targetW, targetH, Gravity.CENTER)
+                }
+            }
+        }
+
+        fullscreenDialog = fullDialog
+        fullscreenPlayerView = fullView
+        PlayerView.switchTargetView(player, videoView, fullView)
+        fullDialog.show()
     }
 
     private fun removeQueuedItem(id: Long){

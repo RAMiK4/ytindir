@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YTindir: the preview player in full screen: the same controls on black; a wide video is turned
+     sideways (see ResultCardDetailsDialog), so the phone needn't be rotated and the card stays as it was -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/fullscreen_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/fullscreen_video_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:keepScreenOn="true"
+        app:animation_enabled="true"
+        app:bar_height="3dp"
+        app:buffered_color="#66FFFFFF"
+        app:controller_layout_id="@layout/ytindir_player_controls"
+        app:played_color="?attr/ytindirAccent"
+        app:resize_mode="fit"
+        app:scrubber_color="?attr/ytindirAccent"
+        app:scrubber_dragged_size="18dp"
+        app:scrubber_enabled_size="12dp"
+        app:show_buffering="when_playing"
+        app:show_shuffle_button="false"
+        app:show_subtitle_button="false"
+        app:show_timeout="3000"
+        app:show_vr_button="false"
+        app:shutter_background_color="@android:color/black"
+        app:unplayed_color="#33FFFFFF"
+        app:use_controller="true" />
+
+</FrameLayout>

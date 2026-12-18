@@ -1,236 +1,257 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- YTindir: a result's details (a long press on it): the glass card's look. The video's cover, blurred,
+     glows behind the top (the root's background, GlassBackdrop); the player in a round card; the title and
+     "channel · site 🔗" centred; Audio and Video; the cover and share; this video's downloads -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/result_details_root"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="@color/glass_sheet_bg"
+    android:overScrollMode="never"
+    android:scrollbars="none">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:paddingBottom="20dp"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="20dp">
 
+        <!-- the handle -->
+        <View
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_glass_handle" />
+
+        <!-- the player: the cover until the first frame, then the video -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/frame_layout"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            app:cardCornerRadius="0dp"
-            app:layout_constraintDimensionRatio="H,16:9"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
-
-            <androidx.media3.ui.PlayerView
-                android:id="@+id/video_view"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:keepScreenOn="true"
-                app:layout_constraintTop_toTopOf="parent"
-                app:resize_mode="fixed_height"
-                app:use_controller="true" />
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/download_thumb"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:icon="@drawable/ic_image"
-            android:contentDescription="@string/save_thumb"
-            app:iconSize="30dp"
-            app:iconTint="?android:colorAccent"
-            app:layout_constraintTop_toTopOf="@+id/frame_layout"
-            app:layout_constraintEnd_toEndOf="@+id/frame_layout" />
-
-
-        <ProgressBar
-            android:id="@+id/loading"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/save_thumb"
-            app:icon="@drawable/ic_image"
-            app:iconSize="30dp"
-            android:indeterminate="true"
-            app:iconTint="?android:colorAccent"
-            app:layout_constraintBottom_toBottomOf="@+id/frame_layout"
-            app:layout_constraintEnd_toEndOf="@+id/frame_layout"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/frame_layout" />
-
-
-        <androidx.core.widget.NestedScrollView
-            android:orientation="vertical"
             android:layout_width="match_parent"
-            android:scrollbars="none"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/frame_layout"
-            android:layout_height="wrap_content">
-
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="12dp"
+            app:cardBackgroundColor="@android:color/black"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="10dp"
+            app:strokeWidth="0dp">
 
             <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/list_section"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_margin="10dp">
+                android:layout_height="wrap_content">
 
-                <TextView
-                    android:id="@+id/title"
+                <ImageView
+                    android:id="@+id/player_cover"
                     android:layout_width="0dp"
-                    android:textStyle="bold"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginHorizontal="10dp"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:singleLine="false"
-                    android:text="@string/app_name"
-                    android:textSize="17sp"
-                    app:layout_constraintEnd_toStartOf="@+id/download_music"
-                    app:layout_constraintHorizontal_bias="0.0"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-                <TextView
-                    android:id="@+id/bottom_info"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="10dp"
-                    android:ellipsize="end"
-                    app:layout_constraintVertical_bias="0.0"
-                    android:singleLine="false"
-                    android:text="@string/app_name"
-                    android:textSize="12sp"
-                    app:layout_constraintBottom_toTopOf="@+id/nestedScrollView"
-                    app:layout_constraintEnd_toStartOf="@+id/download_music"
-                    app:layout_constraintHorizontal_bias="0.0"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/title" />
-
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/download_music"
-                    style="@style/Widget.Material3.ExtendedFloatingActionButton.Icon.Secondary"
-                    android:layout_width="55dp"
-                    app:elevation="0dp"
-                    android:elevation="0dp"
-                    app:borderWidth="0dp"
-                    android:stateListAnimator="@null"
-                    android:contentDescription="@string/audio"
-                    android:layout_height="55dp"
-                    android:layout_marginHorizontal="5dp"
-                    app:icon="@drawable/ic_music"
-                    app:layout_constraintEnd_toStartOf="@+id/download_video"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/download_video"
-                    style="@style/Widget.Material3.ExtendedFloatingActionButton.Icon.Secondary"
-                    android:layout_width="55dp"
-                    android:layout_height="55dp"
-                    app:elevation="0dp"
-                    android:elevation="0dp"
-                    android:stateListAnimator="@null"
-                    android:contentDescription="@string/video"
-                    android:layout_marginHorizontal="5dp"
-                    app:icon="@drawable/ic_video"
+                    android:layout_height="0dp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop"
+                    app:layout_constraintDimensionRatio="H,16:9"
                     app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
-                <androidx.constraintlayout.widget.Barrier
-                    android:id="@+id/title_barrier"
+                <androidx.media3.ui.PlayerView
+                    android:id="@+id/video_view"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:keepScreenOn="true"
+                    app:animation_enabled="true"
+                    app:bar_height="3dp"
+                    app:buffered_color="#66FFFFFF"
+                    app:controller_layout_id="@layout/ytindir_player_controls"
+                    app:layout_constraintBottom_toBottomOf="@id/player_cover"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="@id/player_cover"
+                    app:played_color="?attr/ytindirAccent"
+                    app:resize_mode="fit"
+                    app:scrubber_color="?attr/ytindirAccent"
+                    app:scrubber_dragged_size="18dp"
+                    app:scrubber_enabled_size="12dp"
+                    app:show_buffering="never"
+                    app:show_shuffle_button="false"
+                    app:show_subtitle_button="false"
+                    app:show_timeout="3000"
+                    app:show_vr_button="false"
+                    app:shutter_background_color="@android:color/transparent"
+                    app:unplayed_color="#33FFFFFF"
+                    app:use_controller="true" />
+
+                <com.google.android.material.progressindicator.CircularProgressIndicator
+                    android:id="@+id/loading"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    app:barrierDirection="bottom"
-                    app:constraint_referenced_ids="bottom_info,download_music" />
-
-
-                <androidx.core.widget.NestedScrollView
-                    android:id="@+id/nestedScrollView"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    app:layout_constraintBottom_toBottomOf="parent"
+                    android:indeterminate="true"
+                    app:indicatorColor="@color/ytindir_white"
+                    app:indicatorSize="40dp"
+                    app:layout_constraintBottom_toBottomOf="@id/player_cover"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/title_barrier">
+                    app:layout_constraintTop_toTopOf="@id/player_cover"
+                    app:trackColor="#33FFFFFF"
+                    app:trackCornerRadius="2dp"
+                    app:trackThickness="3dp" />
 
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-
-
-                        <TextView
-                            android:id="@+id/running"
-                            android:visibility="gone"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginVertical="10dp"
-                            android:layout_marginHorizontal="10dp"
-                            android:text="@string/running"
-                            android:textStyle="bold"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/running_recycler"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@id/running" />
-
-
-                        <TextView
-                            android:id="@+id/queued"
-                            android:visibility="gone"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginVertical="10dp"
-                            android:layout_marginHorizontal="10dp"
-                            android:text="@string/download_queue"
-                            android:textStyle="bold"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@id/running_recycler" />
-
-
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/queued_recycler"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@id/queued" />
-
-
-                        <Button
-                            android:id="@+id/bottom_sheet_link"
-                            style="@style/Widget.Material3.Button.TextButton.Icon"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:singleLine="true"
-                            android:text="@string/app_name"
-                            android:textAlignment="textStart"
-                            android:textSize="15sp"
-                            app:icon="@drawable/ic_link"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@id/queued_recycler" />
-
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-
-                </androidx.core.widget.NestedScrollView>
+                <!-- when the video can't be played: the cover stays, a word over it -->
+                <TextView
+                    android:id="@+id/player_error"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glass_duration"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:text="@string/player_unavailable"
+                    android:textColor="@color/ytindir_white"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    app:layout_constraintBottom_toBottomOf="@id/player_cover"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="@id/player_cover" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-        </androidx.core.widget.NestedScrollView>
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        </com.google.android.material.card.MaterialCardView>
 
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginTop="14dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="3"
+            android:textAppearance="@style/YTindir.Glass.Title"
+            android:textIsSelectable="false"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/bottom_info"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginHorizontal="24dp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="4dp"
+            android:textColor="@color/glass_text_muted"
+            android:textSize="13sp" />
+
+        <!-- Audio and Video, side by side -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_music"
+                style="@style/YTindir.Glass.PillButton"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="@string/audio"
+                android:textSize="15sp"
+                app:cornerRadius="26dp"
+                app:icon="@drawable/ic_music"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="20dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_video"
+                style="@style/YTindir.Glass.PillButton.Green"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/video"
+                android:textSize="15sp"
+                app:cornerRadius="26dp"
+                app:icon="@drawable/ic_video"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="20dp" />
+
+        </LinearLayout>
+
+        <!-- the cover and share -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/download_thumb"
+                style="@style/YTindir.Glass.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="4dp"
+                android:contentDescription="@string/save_thumb"
+                android:text="@string/download_card_cover"
+                app:chipIcon="@drawable/ic_image" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/share_link"
+                style="@style/YTindir.Glass.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="4dp"
+                android:text="@string/share"
+                app:chipIcon="@drawable/baseline_share_24" />
+
+        </LinearLayout>
+
+        <!-- this video's downloads, running and queued -->
+        <TextView
+            android:id="@+id/running"
+            style="@style/YTindir.Glass.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="6dp"
+            android:text="@string/running"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/running_recycler"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp"
+            android:nestedScrollingEnabled="false"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/queued"
+            style="@style/YTindir.Glass.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="6dp"
+            android:text="@string/download_queue"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/queued_recycler"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp"
+            android:nestedScrollingEnabled="false"
+            android:visibility="gone" />
+
+    </LinearLayout>
 
 </androidx.core.widget.NestedScrollView>
