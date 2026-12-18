@@ -65,9 +65,25 @@ class YTindirInstagramIE(InstagramIE, plugin_name='ytindir'):
                 'Accept': '*/*',
             }), ('items', 0, {dict}))
 
+    def _app_api_extract(self, url):
+        """yt-dlp's own way with app_id=ios, but saying what Instagram answered when it gives no post."""
+        video_id = self._match_valid_url(url).group('id')
+        data = self._download_json(
+            f'{self._API_BASE_URL}/media/{_id_to_pk(video_id)}/info/', video_id,
+            'Downloading video info (app)', headers=self._api_headers)
+        item = traverse_obj(data, ('items', 0, {dict}))
+        if not item:
+            answer = ', '.join(f'{k}={str(v)[:80]}' for k, v in (data or {}).items() if k != 'items') or 'nothing'
+            raise ExtractorError(f'The app API gave no post ({answer})', expected=True)
+        return self._extract_product(item)
+
     def _real_extract(self, url):
         if not self._is_logged_in:
             return super()._real_extract(url)
+
+        # the app's API (YTindir's app audio): its own answer, with what went wrong when it fails
+        if not self._is_web_app:
+            return self._app_api_extract(url)
 
         # (with app_id=ios the app's own answer is what's wanted: YTindir's app audio)
         # yt-dlp reads a post logged out only with browser impersonation (curl_cffi), which the

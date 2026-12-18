@@ -19,6 +19,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # file times (the APK in the artifact's zip, release files) in Dubai time, not UTC
+    env:
+      TZ: Asia/Dubai
     steps:
       - uses: actions/checkout@v4
 
@@ -68,6 +71,7 @@ jobs:
             # the build number in the file name tells test APKs apart: YTindir-v2.15.0-test_build81_arm64.apk
             NAME="YTindir-v${VERSION}-test_build${{ github.run_number }}_arm64"
             cp $DIR/*arm64-v8a*.apk "out/${NAME}.apk"
+            touch "out/${NAME}.apk"
             echo "test_name=$NAME" >> "$GITHUB_OUTPUT"
           fi
 

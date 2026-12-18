@@ -447,8 +447,9 @@ class DownloadWorker(
                                 }
 
                                 // YTindir: the app's single-file video is fetched for its audio only up to 20 minutes
+                                // (an unknown length, "-1" as Instagram's often is, doesn't stop it)
                                 val allowAppVideo = downloadItem.duration.split(":").mapNotNull { p -> p.trim().toIntOrNull() }
-                                    .fold(0) { total, part -> total * 60 + part }.let { seconds -> seconds in 0..20 * 60 }
+                                    .fold(0) { total, part -> total * 60 + part }.let { seconds -> seconds <= 20 * 60 }
 
                                 // YTindir: Instagram audio downloads (mp3, m4a...) made from the app's higher quality audio
                                 if (downloadItem.type == DownloadType.audio &&
