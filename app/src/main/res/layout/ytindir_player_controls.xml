@@ -62,7 +62,8 @@
 
             <ImageButton
                 android:id="@id/exo_fullscreen"
-                style="@style/YTindir.Player.SmallButton" />
+                style="@style/YTindir.Player.SmallButton"
+                android:src="@drawable/ic_player_fullscreen" />
 
         </LinearLayout>
 
@@ -89,7 +90,8 @@
 
         <ImageButton
             android:id="@id/exo_minimal_fullscreen"
-            style="@style/YTindir.Player.SmallButton" />
+            style="@style/YTindir.Player.SmallButton"
+            android:src="@drawable/ic_player_fullscreen" />
 
     </LinearLayout>
 

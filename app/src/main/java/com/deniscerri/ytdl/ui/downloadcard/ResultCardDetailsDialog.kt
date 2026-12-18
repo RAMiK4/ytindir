@@ -76,6 +76,7 @@ import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.deniscerri.ytdl.util.VideoPlayerUtil
 import com.deniscerri.ytdl.util.YoutubeThumbnail
+import com.deniscerri.ytdl.util.PreviewPlayer
 import com.deniscerri.ytdl.util.WorkerEventBus
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -114,9 +115,8 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
     private lateinit var sharedPreferences: SharedPreferences
     private lateinit var dialogView : View
     private lateinit var item: ResultItem
-    // YTindir: the blurred cover behind the card's top, and the full screen player
+    // YTindir: the blurred cover behind the card's top
     private var backdrop: GlassBackdrop? = null
-    private var fullscreenDialog: Dialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -498,125 +498,16 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
     private fun cleanUp(){
         stopOrientationWatch()
         kotlin.runCatching {
-            val player = videoView.player ?: fullscreenPlayerView?.player
-            fullscreenDialog?.setOnDismissListener(null)
-            fullscreenDialog?.dismiss()
-            fullscreenDialog = null
-            fullscreenPlayerView = null
+            val player = videoView.player ?: PreviewPlayer.player
+            if (PreviewPlayer.player === player) PreviewPlayer.player = null
             player?.stop()
             player?.release()
         }
     }
 
-    private var fullscreenPlayerView: PlayerView? = null
-
-    /** YTindir: the full screen player's settings: speed, and the audio track when there is more than one */
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    private fun showFullscreenSettings(playerView: PlayerView, player: Player) {
-        val tag = "ytindir_player_settings"
-        playerView.findViewWithTag<View>(tag)?.let { playerView.removeView(it); return }
-        val context = playerView.context
-        val density = resources.displayMetrics.density
-        fun dp(value: Int) = (value * density).toInt()
-
-        val scrim = FrameLayout(context).apply {
-            this.tag = tag
-            isClickable = true
-        }
-        fun close() {
-            playerView.removeView(scrim)
-            playerView.controllerShowTimeoutMs = 3000
-            playerView.showController()
-        }
-        scrim.setOnClickListener { close() }
-
-        val panel = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            isClickable = true
-            background = ContextCompat.getDrawable(context, R.drawable.bg_player_panel)
-            setPadding(dp(16), dp(14), dp(16), dp(16))
-        }
-        fun label(text: String) = TextView(context).apply {
-            this.text = text
-            setTextColor(0xB3FFFFFF.toInt())
-            textSize = 12f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            letterSpacing = 0.06f
-            isAllCaps = true
-        }
-        fun option(text: String, selected: Boolean, pick: () -> Unit) = TextView(context).apply {
-            this.text = text
-            isSelected = selected
-            background = ContextCompat.getDrawable(context, R.drawable.bg_player_option)
-            setTextColor(ContextCompat.getColorStateList(context, R.color.player_option_text))
-            textSize = 14f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-            maxLines = 1
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            setOnClickListener {
-                pick()
-                close()
-            }
-        }
-
-        // speed
-        panel.addView(label(getString(R.string.exo_controls_playback_speed)))
-        val speedNames = resources.getStringArray(R.array.exo_controls_playback_speeds)
-        val speeds = floatArrayOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
-        val speedRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        val current = player.playbackParameters.speed
-        speeds.forEachIndexed { index, speed ->
-            val name = speedNames.getOrNull(index) ?: "${speed}x"
-            speedRow.addView(option(name, kotlin.math.abs(current - speed) < 0.01f) { player.setPlaybackSpeed(speed) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    .apply { marginEnd = dp(6) })
-        }
-        panel.addView(HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-            addView(speedRow)
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            .apply { topMargin = dp(8) })
-
-        // audio tracks (a dubbed video's languages)
-        val names = DefaultTrackNameProvider(resources)
-        val audio = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.flatMap { group ->
-            (0 until group.length).filter { group.isTrackSupported(it) }.map { group to it }
-        }
-        if (audio.size > 1) {
-            panel.addView(label(getString(R.string.exo_track_selection_title_audio)),
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    .apply { topMargin = dp(14) })
-            val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            audio.forEach { (group, index) ->
-                list.addView(option(names.getTrackName(group.getTrackFormat(index)), group.isTrackSelected(index)) {
-                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                        .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
-                        .build()
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    .apply { topMargin = dp(6) })
-            }
-            panel.addView(android.widget.ScrollView(context).apply {
-                isVerticalScrollBarEnabled = false
-                addView(list)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { topMargin = dp(8) })
-        }
-
-        scrim.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
-            setMargins(dp(12), dp(12), dp(12), dp(56))
-        })
-        playerView.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT))
-        // the controls stay while the panel is open
-        playerView.controllerShowTimeoutMs = 0
-        playerView.showController()
-    }
-    private var fullscreenRoot: View? = null
-    // the full screen video's turn on an upright screen: 90 for a phone turned to the left, -90 to the right
-    private var fullscreenTurn = 90f
+    // YTindir: full screen is a screen of its own (FullscreenPlayerActivity) that really turns to the
+    // side, so the back gesture and the home bar follow the turned screen; this card's screen stays as it is
+    private var inFullscreen = false
 
     private var orientationListener: OrientationEventListener? = null
     private var savedOrientation: Int? = null
@@ -627,8 +518,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
     /**
      * YTindir: the activity is rebuilt when the screen turns, which would close the player (and crashed
      * the app). While the card is open on an upright phone the screen keeps its orientation, and turning
-     * the phone sideways (with auto-rotate on) opens the video in full screen, turned to match; turning
-     * it back upright returns it to the card.
+     * the phone sideways (with auto-rotate on) opens a wide video in full screen.
      */
     private fun startOrientationWatch() {
         val activity = activity ?: return
@@ -636,7 +526,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
             resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT) return
         if (savedOrientation == null) {
             savedOrientation = activity.requestedOrientation
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
         if (orientationListener != null) return
         orientationListener = object : OrientationEventListener(requireContext()) {
@@ -674,100 +564,46 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
     }.getOrDefault(false)
 
     private fun onPhoneTurned(turn: Float) {
-        if (!isAdded || !autoRotateOn()) return
-        val fullDialog = fullscreenDialog
-        if (turn == 0f) {
-            fullDialog?.dismiss()
-            return
-        }
-        fullscreenTurn = turn
-        if (fullDialog != null) {
-            fullscreenRoot?.requestLayout()
-            return
-        }
+        // in full screen, its own screen follows the phone
+        if (!isAdded || inFullscreen || turn == 0f || !autoRotateOn()) return
         val player = videoView.player ?: return
+        if (isWide(player)) videoView.setFullscreenButtonState(true)
+    }
+
+    private fun isWide(player: Player): Boolean {
         val size = player.videoSize
-        if (size.width > 0 && size.height > 0 && size.width * size.pixelWidthHeightRatio > size.height) {
-            videoView.setFullscreenButtonState(true)
+        return size.width > 0 && size.height > 0 && size.width * size.pixelWidthHeightRatio > size.height
+    }
+
+    private fun enterFullscreen() {
+        val player = videoView.player ?: return
+        if (inFullscreen) return
+        inFullscreen = true
+        PreviewPlayer.player = player
+        // the picture goes to the full screen's player view
+        videoView.player = null
+        runCatching {
+            startActivity(Intent(requireContext(), FullscreenPlayerActivity::class.java)
+                .putExtra(FullscreenPlayerActivity.EXTRA_WIDE, isWide(player)))
+            activity?.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        }.onFailure {
+            inFullscreen = false
+            videoView.player = player
+            videoView.setFullscreenButtonState(false)
         }
     }
 
-    /**
-     * YTindir: the player in full screen, in a black window of its own, so the card and the activity stay
-     * as they are (no rotation, which would rebuild them). A wide video on an upright screen is turned
-     * sideways: the phone is turned to watch it, as in any player. Back or the button returns it to the card.
-     */
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    private fun enterFullscreen() {
-        val player = videoView.player ?: return
-        if (fullscreenDialog != null) return
-        val context = requireContext()
-        // inflated with the activity's theme, so the bar takes the app's green
-        val root = LayoutInflater.from(context).inflate(R.layout.ytindir_player_fullscreen, null) as FrameLayout
-        val fullView = root.findViewById<PlayerView>(R.id.fullscreen_video_view)
-        val fullDialog = Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        fullDialog.setContentView(root)
-        fullDialog.window?.let { window ->
-            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                window.attributes = window.attributes.apply {
-                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                }
-            }
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            WindowInsetsControllerCompat(window, window.decorView).apply {
-                hide(WindowInsetsCompat.Type.systemBars())
-                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        }
-
-        // the settings (speed, audio track) in a panel inside the player, so it turns with a turned video
-        // (media3's own menu is a popup window, which stays upright at the screen's edge)
-        fullView.findViewById<View>(R.id.exo_settings)?.setOnClickListener {
-            showFullscreenSettings(fullView, player)
-        }
-
-        fullView.setFullscreenButtonClickListener { full ->
-            if (!full) fullDialog.dismiss()
-        }
-        fullView.setFullscreenButtonState(true)
-
-        fullDialog.setOnDismissListener {
-            fullscreenDialog = null
-            fullscreenPlayerView = null
-            fullscreenRoot = null
-            // the next time (the button on an upright phone) the usual turn
-            if (sensorTurn == 0f) fullscreenTurn = 90f
-            runCatching {
-                PlayerView.switchTargetView(player, fullView, videoView)
+    override fun onResume() {
+        super.onResume()
+        // back from full screen: the picture and the controls on the card again
+        if (inFullscreen) {
+            inFullscreen = false
+            val player = PreviewPlayer.player
+            if (player != null && ::videoView.isInitialized) {
+                videoView.player = player
                 videoView.setFullscreenButtonState(false)
             }
         }
-
-        // a wide video on an upright screen: turned a quarter, filling the screen's length
-        val size = player.videoSize
-        val wide = size.width > 0 && size.height > 0 && size.width * size.pixelWidthHeightRatio > size.height
-        root.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-            val w = v.width
-            val h = v.height
-            val turn = wide && h > w
-            val rotation = if (turn) fullscreenTurn else 0f
-            val lp = fullView.layoutParams as FrameLayout.LayoutParams
-            val targetW = if (turn) h else ViewGroup.LayoutParams.MATCH_PARENT
-            val targetH = if (turn) w else ViewGroup.LayoutParams.MATCH_PARENT
-            if (lp.width != targetW || lp.height != targetH || fullView.rotation != rotation) {
-                v.post {
-                    fullView.rotation = rotation
-                    fullView.layoutParams = FrameLayout.LayoutParams(targetW, targetH, Gravity.CENTER)
-                }
-            }
-        }
-
-        fullscreenDialog = fullDialog
-        fullscreenPlayerView = fullView
-        fullscreenRoot = root
-        PlayerView.switchTargetView(player, videoView, fullView)
-        fullDialog.show()
     }
 
     private fun removeQueuedItem(id: Long){
