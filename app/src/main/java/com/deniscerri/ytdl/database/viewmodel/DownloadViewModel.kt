@@ -936,7 +936,17 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     }
 
     fun getQueuedCollectedFileSize() : Long {
-        return dbManager.downloadDao.getSelectedFormatFromQueued().filter { it.filesize > 10 }.sumOf { it.filesize }
+        // read in pages: a long playlist in the queue can be more than one query result can hold (#1437)
+        val pageSize = 100
+        var offset = 0
+        var total = 0L
+        while (true) {
+            val page = dbManager.downloadDao.getSelectedFormatFromQueuedPaged(pageSize, offset)
+            total += page.filter { it.filesize > 10 }.sumOf { it.filesize }
+            if (page.size < pageSize) break
+            offset += pageSize
+        }
+        return total
     }
 
     fun getTotalSize(status: List<DownloadRepository.Status>) : LiveData<Int> {
