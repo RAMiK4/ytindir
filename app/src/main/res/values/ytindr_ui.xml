@@ -213,6 +213,13 @@
         <item name="android:textColor">@color/glass_text</item>
         <item name="rippleColor">@color/glass_ripple</item>
     </style>
+    <!-- the glass chip with nothing under its glass (a chip draws the theme's surface under its colour,
+         which made it a step lighter than the glass buttons next to it) -->
+    <style name="YTindir.Glass.Chip.Clear">
+        <item name="chipSurfaceColor">@android:color/transparent</item>
+        <item name="chipStrokeColor">@color/glass_stroke</item>
+        <item name="chipBackgroundColor">@color/glass_fill</item>
+    </style>
     <style name="YTindir.Glass.Chip.Filter" parent="Widget.Material3.Chip.Filter">
         <item name="chipBackgroundColor">@color/glass_chip_bg</item>
         <item name="android:textColor">@color/glass_text</item>

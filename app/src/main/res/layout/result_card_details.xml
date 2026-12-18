@@ -184,7 +184,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/download_thumb"
-                style="@style/YTindir.Glass.Chip"
+                style="@style/YTindir.Glass.Chip.Clear"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="4dp"
@@ -194,7 +194,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/share_link"
-                style="@style/YTindir.Glass.Chip"
+                style="@style/YTindir.Glass.Chip.Clear"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="4dp"
