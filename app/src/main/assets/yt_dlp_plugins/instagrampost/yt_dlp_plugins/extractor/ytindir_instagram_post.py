@@ -12,9 +12,11 @@ yt-dlp can (with browser impersonation), and only when that doesn't work (a priv
 the website's media info API, then the app's.
 """
 
+import uuid
+
 from yt_dlp.extractor.instagram import InstagramIE, _id_to_pk
 from yt_dlp.networking.exceptions import HTTPError
-from yt_dlp.utils import ExtractorError, traverse_obj
+from yt_dlp.utils import ExtractorError, filter_dict, traverse_obj
 from yt_dlp.utils.networking import random_user_agent
 
 
@@ -65,17 +67,78 @@ class YTindirInstagramIE(InstagramIE, plugin_name='ytindir'):
                 'Accept': '*/*',
             }), ('items', 0, {dict}))
 
+    def _ios_app_headers(self, full):
+        """
+        The headers of the iPhone app. [full] adds what the app itself sends (its capabilities,
+        device and session ids, the account's ids and CSRF token from the cookies), without the
+        website's Origin: a website login read as the app is answered "something went wrong"
+        when it looks like neither.
+        """
+        headers = {'User-Agent': self._IOS_USER_AGENT, 'X-IG-App-ID': self._IOS_APP_ID, 'Accept': '*/*'}
+        if not full:
+            return headers
+        cookies = self._get_cookies('https://www.instagram.com/')
+
+        def cookie(name):
+            return cookies[name].value if name in cookies else None
+
+        return filter_dict({
+            **headers,
+            'Accept-Language': 'en-US',
+            'X-Ads-Opt-Out': '1',
+            'X-Bloks-Is-Panorama-Enabled': 'true',
+            'X-FB-Connection-Type': 'wifi',
+            'X-FB-HTTP-Engine': 'Liger',
+            'X-IG-App-Locale': 'en_US',
+            'X-IG-Device-Locale': 'en_US',
+            'X-IG-Mapped-Locale': 'en_US',
+            'X-IG-Capabilities': '36r/F/8=',
+            'X-IG-Connection-Type': 'WiFi',
+            'X-IG-Bandwidth-Speed-KBPS': '0.000',
+            'X-IG-Timezone-Offset': '0',
+            'X-IG-WWW-Claim': '0',
+            'X-Pigeon-Session-Id': str(uuid.uuid4()),
+            'X-Tigon-Is-Retry': 'False',
+            'X-Whatsapp': '0',
+            'X-CSRFToken': cookie('csrftoken'),
+            'X-MID': cookie('mid'),
+            'X-IG-Device-ID': cookie('ig_did'),
+            'X-IG-Family-Device-ID': cookie('ig_did'),
+            'IG-Intended-User-Id': cookie('ds_user_id'),
+            'IG-U-DS-User-ID': cookie('ds_user_id'),
+        })
+
     def _app_api_extract(self, url):
-        """yt-dlp's own way with app_id=ios, but saying what Instagram answered when it gives no post."""
+        """
+        The post from the app's API (YTindir's app audio), tried with the iPhone app's own headers,
+        then with only its user agent and app id, then as yt-dlp sends them; what Instagram answered
+        to each when none gives the post.
+        """
         video_id = self._match_valid_url(url).group('id')
-        data = self._download_json(
-            f'{self._API_BASE_URL}/media/{_id_to_pk(video_id)}/info/', video_id,
-            'Downloading video info (app)', headers=self._api_headers)
-        item = traverse_obj(data, ('items', 0, {dict}))
-        if not item:
-            answer = ', '.join(f'{k}={str(v)[:80]}' for k, v in (data or {}).items() if k != 'items') or 'nothing'
-            raise ExtractorError(f'The app API gave no post ({answer})', expected=True)
-        return self._extract_product(item)
+        # cookies saved by a browser can belong to www.instagram.com only: the app API needs them too
+        for name, morsel in self._get_cookies('https://www.instagram.com/').items():
+            self._set_cookie('.instagram.com', name, morsel.value)
+        failures = []
+        for name, headers in (
+            ('app headers', self._ios_app_headers(True)),
+            ('plain', self._ios_app_headers(False)),
+            ('yt-dlp', {**self._api_headers, 'User-Agent': self._IOS_USER_AGENT}),
+        ):
+            try:
+                data = self._download_json(
+                    f'{self._APP_API}/media/{_id_to_pk(video_id)}/info/', video_id,
+                    f'Downloading video info (app, {name})', headers=headers)
+            except ExtractorError as e:
+                failures.append(f'{name}: ' + (f'HTTP {e.cause.status}' if isinstance(e.cause, HTTPError) else (e.msg or type(e).__name__)[:80]))
+                continue
+            item = traverse_obj(data, ('items', 0, {dict}))
+            if item:
+                if failures:
+                    self.report_warning(f'The app API answered with {name} ({"; ".join(failures)} before)')
+                return self._extract_product(item)
+            answer = ', '.join(f'{k}={str(v)[:60]}' for k, v in (data or {}).items() if k != 'items') or 'nothing'
+            failures.append(f'{name}: {answer}')
+        raise ExtractorError(f'The app API gave no post ({"; ".join(failures)})', expected=True)
 
     def _real_extract(self, url):
         if not self._is_logged_in:

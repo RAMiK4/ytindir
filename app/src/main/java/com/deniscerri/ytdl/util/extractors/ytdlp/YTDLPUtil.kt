@@ -172,7 +172,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
         val dash = downloadFromInstagramApp(url, dir, "ba[vcodec=none]", "app_audio")
         val dashInfo = dash.getOrNull()?.let { XheAacConverter.inspectAac(it) }
-        notes.add("DASH: " + (dash.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(120)})" } ?: describe(dashInfo)))
+        notes.add("DASH: " + (dash.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(400)})" } ?: describe(dashInfo)))
         if (dashInfo != null && (dashInfo.isXhe || dashInfo.kbps >= GOOD_APP_AUDIO_KBPS) || !allowVideo) {
             return InstagramAppAudio(dash.getOrNull()?.takeIf { dashInfo != null }, notes.joinToString("; "))
         }
@@ -180,7 +180,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         // the app's progressive (single file) videos, not its DASH ones
         val single = downloadFromInstagramApp(url, dir, "b[format_id!*=dash][vcodec!=none]/b[format_id!*=dash]", "app_video")
         val singleInfo = single.getOrNull()?.let { XheAacConverter.inspectAac(it) }
-        notes.add("video: " + (single.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(120)})" } ?: describe(singleInfo)))
+        notes.add("video: " + (single.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(400)})" } ?: describe(singleInfo)))
         val candidates = mutableListOf(
             dash.getOrNull()?.let { f -> dashInfo?.let { f to it } },
             single.getOrNull()?.let { f -> singleInfo?.let { f to it } }
@@ -189,7 +189,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         if (candidates.filterNotNull().none { it.second.kbps >= GOOD_APP_AUDIO_KBPS }) {
             val web = downloadFromInstagramApp(url, dir, "b[format_id!*=dash][vcodec!=none]/b[format_id!*=dash]", "web_video", app = false)
             val webInfo = web.getOrNull()?.let { XheAacConverter.inspectAac(it) }
-            notes.add("website video: " + (web.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(120)})" } ?: describe(webInfo)))
+            notes.add("website video: " + (web.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(400)})" } ?: describe(webInfo)))
             candidates.add(web.getOrNull()?.let { f -> webInfo?.let { f to it } })
         }
         val best = candidates.filterNotNull().maxByOrNull { it.second.kbps }?.first
