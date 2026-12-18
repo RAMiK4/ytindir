@@ -183,14 +183,24 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         item = i
 
         //remove outdated player url of 1hr so it can refetch it in the player
-        if (item.creationTime > System.currentTimeMillis() - 3600000) item.urls = ""
+        // YTindir: creationTime is in seconds; a link older than an hour has expired
+        if (item.creationTime < System.currentTimeMillis() / 1000 - 3600) item.urls = ""
 
         activeAdapter = ActiveDownloadMinifiedAdapter(this,requireActivity())
         queuedAdapter = GenericDownloadAdapter(this,requireActivity())
 
         val downloadThumb = view.findViewById<Chip>(R.id.download_thumb)
         val shareLink = view.findViewById<Chip>(R.id.share_link)
-        val cover = view.findViewById<ImageView>(R.id.player_cover)
+        videoView = view.findViewById(R.id.video_view)
+        // YTindir: the cover in the player's overlay: over the video's surface (a SurfaceView shows black
+        // until its first frame, even under a view behind it) and under the controls. It never sizes the
+        // player, so hiding it can't fold the player up.
+        val cover = ImageView(requireContext()).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        videoView.overlayFrameLayout?.addView(cover, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val playerError = view.findViewById<TextView>(R.id.player_error)
         val title = view.findViewById<TextView>(R.id.title)
         val bottomInfo = view.findViewById<TextView>(R.id.bottom_info)
@@ -314,11 +324,53 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         }
 
 
-        videoView = view.findViewById(R.id.video_view)
         val player = VideoPlayerUtil.buildPlayer(requireContext(), seekIncrementMs = 10_000L)
         videoView.player = player
 
         val loading = view.findViewById<View>(R.id.loading)
+
+        // YTindir: the links to play: the ones the result already has, else NewPipe's (YouTube) or yt-dlp's.
+        // A stream that won't play gets one more try with fresh links from yt-dlp before the note shows.
+        var retried = false
+        fun play(fresh: Boolean) {
+            playerError.isVisible = false
+            loading.isVisible = true
+            lifecycleScope.launch {
+                try {
+                    val data = withContext(Dispatchers.IO) {
+                        if (fresh || item.urls.isBlank()) {
+                            resultViewModel.getStreamingUrlAndChapters(item.url, skipNewPipe = fresh)
+                        } else {
+                            Pair(item.urls.split("\n"), null)
+                        }
+                    }
+
+                    val urls = data.first.filter { it.isNotBlank() }
+                    if (urls.isEmpty()) throw Exception("No Data found!")
+
+                    val factory = DefaultMediaSourceFactory(requireContext())
+                    if (urls.size >= 2) {
+                        val first: MediaSource = factory.createMediaSource(MediaItem.fromUri(Uri.parse(urls[0])))
+                        val second: MediaSource = factory.createMediaSource(MediaItem.fromUri(Uri.parse(urls[1])))
+                        player.setMediaSource(MergingMediaSource(first, second))
+                    } else {
+                        player.setMediaItem(MediaItem.fromUri(Uri.parse(urls[0])))
+                    }
+
+                    player.prepare()
+                    player.play()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    if (!fresh && !retried) {
+                        retried = true
+                        play(fresh = true)
+                    } else {
+                        loading.isVisible = false
+                        playerError.isVisible = true
+                    }
+                }
+            }
+        }
 
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -334,9 +386,18 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                loading.isVisible = false
+                error.printStackTrace()
                 cover.isVisible = true
-                playerError.isVisible = true
+                if (!retried) {
+                    retried = true
+                    item.urls = ""
+                    player.stop()
+                    player.clearMediaItems()
+                    play(fresh = true)
+                } else {
+                    loading.isVisible = false
+                    playerError.isVisible = true
+                }
             }
         })
 
@@ -345,39 +406,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
             if (full) enterFullscreen()
         }
 
-        lifecycleScope.launch {
-            try {
-                val data = withContext(Dispatchers.IO) {
-                    if (item.urls.isEmpty()) {
-                        resultViewModel.getStreamingUrlAndChapters(item.url)
-                    }else{
-                        Pair(item.urls.split("\n"), null)
-                    }
-                }
-
-                if (data.first.isEmpty()) throw Exception("No Data found!")
-
-                val urls = data.first
-                if (urls.size == 2){
-                    val audioSource : MediaSource =
-                        DefaultMediaSourceFactory(requireContext())
-                            .createMediaSource(MediaItem.fromUri(Uri.parse(urls[0])))
-                    val videoSource: MediaSource =
-                        DefaultMediaSourceFactory(requireContext())
-                            .createMediaSource(MediaItem.fromUri(Uri.parse(urls[1])))
-                    player.setMediaSource(MergingMediaSource(videoSource, audioSource))
-                }else{
-                    player.addMediaItem(MediaItem.fromUri(Uri.parse(urls[0])))
-                }
-
-                player.prepare()
-                player.play()
-            }catch (e: Exception){
-                loading.isVisible = false
-                playerError.isVisible = true
-                e.printStackTrace()
-            }
-        }
+        play(fresh = false)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
