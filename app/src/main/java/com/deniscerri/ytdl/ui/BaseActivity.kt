@@ -22,6 +22,17 @@ open class BaseActivity : AppCompatActivity() {
         ThemeUtil.updateTheme(this)
         window.navigationBarColor = SurfaceColors.SURFACE_2.getColor(this)
         super.onCreate(savedInstanceState)
+        // YTindir: the resources can still be on the phone's own light/dark mode here (another screen or a
+        // WebView put them back on it); the views inflated next must get the app's own mode, or a dark screen
+        // comes out with light colours (a white search bar, dark chip text)
+        com.deniscerri.ytdl.util.FloatingNavUtil.restoreNightMode(this)
+    }
+
+    override fun onStart() {
+        // YTindir: back from another screen: the app's own light/dark mode first, so the screen isn't rebuilt
+        // on the phone's mode
+        com.deniscerri.ytdl.util.FloatingNavUtil.restoreNightMode(this)
+        super.onStart()
     }
 
     fun askPermissions(includeOptional: Boolean = true) {

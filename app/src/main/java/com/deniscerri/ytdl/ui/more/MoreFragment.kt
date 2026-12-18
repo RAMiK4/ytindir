@@ -146,8 +146,8 @@ class MoreFragment : Fragment() {
 
     /**
      * YTindir: the logo and the version under it stay within the icon's height: the logo's capitals a little
-     * over half of it, starting level with the icon's top, and the version's figures ending level with its
-     * bottom. The empty room of the logo's line (above the capitals, under the baseline, and its glow's room on
+     * over half of it (never larger than the home screen's logo), starting level with the icon's top, and the
+     * version's figures ending level with its bottom. The empty room of the logo's line (above the capitals, under the baseline, and its glow's room on
      * each side in the dark theme) is taken back with negative margins; nothing around it cuts the glow.
      */
     private fun fitLogoToIcon(root: View, title: TextView) {
@@ -165,11 +165,14 @@ class MoreFragment : Fragment() {
         val minGap = (6 * density).toInt()
         val regular = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.oswald_regular) }.getOrNull()
         val versionCap = com.deniscerri.ytdl.util.LogoSpan.capHeight(regular, version.textSize).toInt()
-        // the capitals a little over half the icon, less if a large font leaves the version no room
-        val cap = minOf((iconHeight * 0.56f).toInt(), iconHeight - 2 * inset - minGap - versionCap)
-            .coerceAtLeast((20 * density).toInt())
-        // the text size whose capitals are [cap] high
         val probe = com.deniscerri.ytdl.util.LogoSpan.capHeight(ThemeUtil.getDisplayTypeface(context), 100f)
+        // never larger than the logo on the home screen (its toolbar title, 30sp)
+        val homeSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 30f, resources.displayMetrics)
+        val homeCap = (probe * homeSize / 100f).toInt()
+        // the capitals a little over half the icon, less if a large font leaves the version no room
+        val cap = minOf((iconHeight * 0.56f).toInt(), iconHeight - 2 * inset - minGap - versionCap, homeCap)
+            .coerceAtLeast((16 * density).toInt())
+        // the text size whose capitals are [cap] high
         title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 100f * cap / probe)
         title.text = ThemeUtil.getStyledAppName(context, withMark = false)
 

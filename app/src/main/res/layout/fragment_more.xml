@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- YTindir: the icon and the logo as one lockup: the logo's capitals a little over half the icon's height,
+        <!-- YTindir: the icon and the logo as one lockup: the logo no larger than the home screen's title,
              the version under it in the logo's font, both within the icon's height and lined up on the left -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -20,13 +20,13 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="20dp"
-            android:paddingTop="28dp"
+            android:paddingTop="24dp"
             android:paddingBottom="24dp">
 
             <ImageView
                 android:id="@+id/app_icon"
-                android:layout_width="72dp"
-                android:layout_height="72dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_app_icon" />
 
@@ -55,7 +55,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="0.04"
                     android:textColor="@color/glass_text_muted"
-                    android:textSize="17sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
 

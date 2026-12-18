@@ -160,7 +160,7 @@
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    app:cardCornerRadius="30dp">
+                    app:cardCornerRadius="14dp">
 
                 </com.google.android.material.card.MaterialCardView>
 
@@ -168,10 +168,12 @@
             </com.facebook.shimmer.ShimmerFrameLayout>
 
 
+            <!-- YTindir: a lower bar (48dp, not the 56dp default); its corners are 30% round (HomeFragment) -->
             <com.google.android.material.search.SearchBar
                 android:id="@+id/search_bar"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="48dp"
+                android:minHeight="48dp"
                 android:hint="@string/search_hint"
                 app:menu="@menu/main_menu" >
 
@@ -201,7 +203,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/all"
-                        style="@style/YTindir.Glass.Chip.Filter"
+                        style="@style/YTindir.Glass.Chip.Filter.Home"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:gravity="center"
@@ -241,7 +243,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/sort_relevance"
-                    style="@style/YTindir.Glass.Chip.Filter"
+                    style="@style/YTindir.Glass.Chip.Filter.Home"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
@@ -250,7 +252,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/sort_newest"
-                    style="@style/YTindir.Glass.Chip.Filter"
+                    style="@style/YTindir.Glass.Chip.Filter.Home"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:tag="newest"
@@ -258,7 +260,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/sort_views"
-                    style="@style/YTindir.Glass.Chip.Filter"
+                    style="@style/YTindir.Glass.Chip.Filter.Home"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:tag="views"
@@ -266,7 +268,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/sort_oldest"
-                    style="@style/YTindir.Glass.Chip.Filter"
+                    style="@style/YTindir.Glass.Chip.Filter.Home"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:tag="oldest"

@@ -48,6 +48,12 @@
         <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
         <item name="elevation">0dp</item>
     </style>
+    <!-- YTindir Modern, dark: the Settings toolbar and the status bar over it once the title is collapsed: the
+         search bar's grey, not the elevation's lighter one -->
+    <style name="YTindir.CollapsingToolbar.Large.Modern" parent="Widget.Material3.CollapsingToolbar.Large">
+        <item name="contentScrim">?attr/colorSurfaceContainer</item>
+        <item name="statusBarScrim">?attr/colorSurfaceContainer</item>
+    </style>
     <style name="YTindir.LogoTitle" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textSize">30sp</item>
         <item name="android:letterSpacing">0.01</item>
@@ -216,6 +222,10 @@
         <item name="chipStrokeWidth">1dp</item>
         <item name="chipMinHeight">36dp</item>
         <item name="shapeAppearance">@style/YTindir.Shape.Pill</item>
+    </style>
+    <!-- YTindir: the home screen's filter chips: corners 30% round, like its search bar -->
+    <style name="YTindir.Glass.Chip.Filter.Home">
+        <item name="shapeAppearance">@style/YTindir.Shape.Soft</item>
     </style>
     <!-- the glass panels' text fields (cut, crop): round corners, a green frame when typed in -->
     <style name="YTindir.Glass.Field" parent="Widget.Material3.TextInputLayout.OutlinedBox">

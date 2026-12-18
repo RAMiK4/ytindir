@@ -178,7 +178,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         //initViews
         searchBar = view.findViewById(R.id.search_bar)
-        searchBar?.let { ThemeUtil.styleSearchBar(it) }
+        searchBar?.let { ThemeUtil.styleSearchBar(it); softCorners(it) }
         searchView = view.findViewById(R.id.search_view)
         appBarLayout = view.findViewById(R.id.home_appbarlayout)
         materialToolbar = view.findViewById(R.id.home_toolbar)
@@ -425,8 +425,47 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
     }
 
+    /** YTindir: the home screen's search bar and filter chips: corners 30% round instead of a full pill */
+    private fun softCorners(view: View) {
+        val corner = com.google.android.material.shape.RelativeCornerSize(0.3f)
+        when (view) {
+            is Chip -> view.shapeAppearanceModel = view.shapeAppearanceModel.withCornerSize(corner)
+            is com.google.android.material.search.SearchBar -> runCatching {
+                val background = view.background
+                val shape = (background as? android.graphics.drawable.RippleDrawable)
+                    ?.takeIf { it.numberOfLayers > 0 }?.getDrawable(0) as? com.google.android.material.shape.MaterialShapeDrawable
+                    ?: background as? com.google.android.material.shape.MaterialShapeDrawable
+                    ?: return
+                shape.shapeAppearanceModel = shape.shapeAppearanceModel.withCornerSize(corner)
+            }
+        }
+    }
+
+    /**
+     * YTindir: back from another screen (Settings), the search bar and the filter chips take their colours again
+     * from the app's own light/dark mode: views styled while the resources were on the phone's mode kept its
+     * colours (a white search bar and dark chip text in the dark theme)
+     */
+    private fun restyleGlass() {
+        val view = view ?: return
+        val context = context ?: return
+        searchBar?.let { ThemeUtil.styleSearchBar(it); softCorners(it) }
+        val bg = androidx.core.content.ContextCompat.getColorStateList(context, R.color.glass_chip_bg)
+        val stroke = androidx.core.content.ContextCompat.getColorStateList(context, R.color.glass_chip_stroke)
+        val text = androidx.core.content.ContextCompat.getColorStateList(context, R.color.glass_text)
+        listOfNotNull(view.findViewById<ChipGroup>(R.id.result_sort_chips), view.findViewById<ChipGroup>(R.id.playlist_selection_chips))
+            .flatMap { it.children.toList() }
+            .filterIsInstance<Chip>()
+            .forEach { chip ->
+                chip.chipBackgroundColor = bg
+                chip.chipStrokeColor = stroke
+                chip.setTextColor(text)
+            }
+    }
+
     override fun onResume() {
         super.onResume()
+        restyleGlass()
         if(arguments?.getString("url") == null){
             if (!resultViewModel.uiState.value.processing){
                 resultViewModel.checkTrending()
@@ -507,6 +546,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             val provider = providers[i]
             val providerValue = providersValues[i]
             val tmp = layoutinflater!!.inflate(R.layout.filter_chip, providersChipGroup, false) as Chip
+            softCorners(tmp)
             tmp.text = provider
             tmp.id = i
             tmp.tag = providersValues[i]
@@ -1297,6 +1337,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         for (t in playlistTitles) {
             val tmp = layoutinflater!!.inflate(R.layout.filter_chip, playlistNameFilterChipGroup, false) as Chip
+            softCorners(tmp)
             tmp.text = t
             tmp.tag = t
             tmp.setOnClickListener {

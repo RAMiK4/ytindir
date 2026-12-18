@@ -297,6 +297,8 @@
         <!-- raised surfaces (search bar, menus, a scrolled toolbar) turn grey, not green -->
         <item name="elevationOverlayColor">#FFFFFF</item>
         <item name="materialSearchBarStyle">@style/YTindir.SearchBar</item>
+        <!-- the Settings toolbar, scrolled: no lighter than the search bar under it (#1A1A1A, not #262626) -->
+        <item name="collapsingToolbarLayoutLargeStyle">@style/YTindir.CollapsingToolbar.Large.Modern</item>
         <item name="colorOnPrimary">#0F0F0F</item>
         <item name="colorPrimaryContainer">#1C3A2D</item>
         <item name="colorOnPrimaryContainer">#FFFFFF</item>
