@@ -442,6 +442,10 @@ class DownloadWorker(
                                     }
                                 }
 
+                                // YTindir: the app's single-file video is fetched for its audio only up to 20 minutes
+                                val allowAppVideo = downloadItem.duration.split(":").mapNotNull { p -> p.trim().toIntOrNull() }
+                                    .fold(0) { total, part -> total * 60 + part }.let { seconds -> seconds in 0..20 * 60 }
+
                                 // YTindir: Instagram audio downloads (mp3, m4a...) made from the app's higher quality audio
                                 if (downloadItem.type == DownloadType.audio &&
                                     downloadItem.downloadSections.isBlank() &&
@@ -460,10 +464,10 @@ class DownloadWorker(
                                             ?: "192k"
                                         val audioDir = File(cacheDir, "app_audio_${downloadItem.id}")
                                         val note = runCatching {
-                                            val audio = ytdlpUtil.downloadInstagramAppAudio(downloadItem.url, audioDir, "${downloadItem.id}_app_audio")
-                                            if (audio == null) "Audio: Instagram app audio not available, website audio kept"
-                                            else withContext(Dispatchers.IO) { XheAacConverter.replaceDownloadedAudio(audioFiles.first(), audio, bitrate) }?.note
-                                                ?: "Audio: Instagram app audio isn't xHE-AAC, website audio kept"
+                                            val app = ytdlpUtil.downloadInstagramAppAudio(downloadItem.url, audioDir, "${downloadItem.id}_app_audio", allowAppVideo)
+                                            val result = app.file?.let { audio -> withContext(Dispatchers.IO) { XheAacConverter.replaceDownloadedAudio(audioFiles.first(), audio, bitrate) }?.note }
+                                                ?: "Audio: Instagram app audio not available, website audio kept"
+                                            "$result [app: ${app.note}]"
                                         }.getOrElse { e -> "Audio: Instagram app audio failed (${e.message}), website audio kept" }
                                         audioDir.deleteRecursively()
                                         logString.append("$note\n")
@@ -484,10 +488,10 @@ class DownloadWorker(
                                         WorkerEventBus.post(WorkerProgress(100, "Getting Instagram's app audio", downloadItem.id, downloadItem.logID))
                                         val audioDir = File(cacheDir, "app_audio_${downloadItem.id}")
                                         val note = runCatching {
-                                            val audio = ytdlpUtil.downloadInstagramAppAudio(downloadItem.url, audioDir, "${downloadItem.id}_app_audio")
-                                            if (audio == null) "Audio: Instagram app audio not available, website audio kept"
-                                            else withContext(Dispatchers.IO) { XheAacConverter.replaceAudio(video.first(), audio) }?.note
-                                                ?: "Audio: Instagram app audio isn't xHE-AAC, website audio kept"
+                                            val app = ytdlpUtil.downloadInstagramAppAudio(downloadItem.url, audioDir, "${downloadItem.id}_app_audio", allowAppVideo)
+                                            val result = app.file?.let { audio -> withContext(Dispatchers.IO) { XheAacConverter.replaceAudio(video.first(), audio) }?.note }
+                                                ?: "Audio: Instagram app audio not available, website audio kept"
+                                            "$result [app: ${app.note}]"
                                         }.getOrElse { e -> "Audio: Instagram app audio failed (${e.message}), website audio kept" }
                                         audioDir.deleteRecursively()
                                         logString.append("$note\n")

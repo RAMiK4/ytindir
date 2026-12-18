@@ -280,7 +280,9 @@ object GlassCard {
             if (target in XheAacConverter.audioDownloadExtensions) {
                 val label = when (target) {
                     "mp3" -> "MP3 $k"
-                    "m4a", "aac" -> "AAC $k"
+                    // M4A gets the app's AAC as it is (about 150 kbps), or its xHE-AAC as AAC at the bitrate
+                    "m4a" -> "AAC"
+                    "aac" -> "AAC $k"
                     else -> target.uppercase()
                 }
                 return listOf(context.getString(R.string.quick_instagram_app_audio), label)

@@ -35,6 +35,7 @@ import com.deniscerri.ytdl.util.Extensions.readJsonValue
 import com.deniscerri.ytdl.util.Extensions.toStringDuration
 import com.deniscerri.ytdl.util.FileNameCleaner
 import com.deniscerri.ytdl.util.FileUtil
+import com.deniscerri.ytdl.util.XheAacConverter
 import com.deniscerri.ytdl.util.FormatUtil
 import com.deniscerri.ytdl.util.QuickFormats
 import com.deniscerri.ytdl.util.SiteImages
@@ -146,17 +147,48 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
     }
 
     /**
-     * YTindir: Instagram's website gives a lower bitrate HE-AAC audio; its app API (as the app reads
-     * posts, which needs a logged-in account in the cookies) has the higher quality xHE-AAC, but its
-     * best video streams are AV1, HEVC or HDR VP9. So the video stays the website's and only the app's
-     * audio is downloaded on its own after it (then converted to AAC-LC, see XheAacConverter).
+     * YTindir: Instagram's website gives a lower bitrate HE-AAC audio (about 64 kbps); its app API (as
+     * the app reads posts, which needs a logged-in account in the cookies) has better audio (xHE-AAC,
+     * or the AAC of its single-file videos), but its best video streams are AV1, HEVC or HDR VP9. So
+     * the video stays the website's and only the app's audio is downloaded after it and put in its place
+     * (see downloadInstagramAppAudio and XheAacConverter).
      */
     fun canUseInstagramAppAudio(url: String): Boolean = canUseInstagramAppAudio(context, url)
 
-    /** Downloads the post's audio through Instagram's app API into [dir]; null when it fails. */
-    suspend fun downloadInstagramAppAudio(url: String, dir: File, processId: String): File? {
+    /** The app's audio for a post: the file (null when nothing came) and what was tried, for the log */
+    class InstagramAppAudio(val file: File?, val note: String)
+
+    /**
+     * Downloads the post's best audio through Instagram's app API into [dir]. The app's DASH audio
+     * comes first; when it isn't xHE-AAC and is under [GOOD_APP_AUDIO_KBPS] (often the same ~64 kbps
+     * HE-AAC as the website's), the app's own single-file video (what the app and Piko save, its AAC
+     * at about 120-150 kbps) is downloaded too when [allowVideo], and the better of the two is kept.
+     */
+    suspend fun downloadInstagramAppAudio(url: String, dir: File, processId: String, allowVideo: Boolean = true): InstagramAppAudio {
         dir.deleteRecursively()
         dir.mkdirs()
+        val notes = mutableListOf<String>()
+        fun describe(info: XheAacConverter.AacInfo?) = info?.let { "${it.label} ${it.kbps}k" } ?: "no AAC"
+
+        val dash = downloadFromInstagramApp(url, dir, "ba[vcodec=none]", "app_audio")
+        val dashInfo = dash.getOrNull()?.let { XheAacConverter.inspectAac(it) }
+        notes.add("DASH: " + (dash.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(120)})" } ?: describe(dashInfo)))
+        if (dashInfo != null && (dashInfo.isXhe || dashInfo.kbps >= GOOD_APP_AUDIO_KBPS) || !allowVideo) {
+            return InstagramAppAudio(dash.getOrNull()?.takeIf { dashInfo != null }, notes.joinToString("; "))
+        }
+
+        // the app's progressive (single file) videos, not its DASH ones
+        val single = downloadFromInstagramApp(url, dir, "b[format_id!*=dash][vcodec!=none]/b[format_id!*=dash]", "app_video")
+        val singleInfo = single.getOrNull()?.let { XheAacConverter.inspectAac(it) }
+        notes.add("video: " + (single.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(120)})" } ?: describe(singleInfo)))
+        val best = listOfNotNull(
+            dash.getOrNull()?.let { f -> dashInfo?.let { f to it } },
+            single.getOrNull()?.let { f -> singleInfo?.let { f to it } }
+        ).maxByOrNull { it.second.kbps }?.first
+        return InstagramAppAudio(best, notes.joinToString("; "))
+    }
+
+    private suspend fun downloadFromInstagramApp(url: String, dir: File, format: String, name: String): Result<File> = runCatching {
         val request = YTDLRequest(url)
         FileUtil.getCookieFile(context) { request.addOption("--cookies", it) }
         // our Instagram story plugin too (stories get the app's audio the same way)
@@ -166,17 +198,16 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         request.addOption("--add-headers", "User-Agent:$INSTAGRAM_IOS_USER_AGENT")
         request.addOption("--no-playlist")
         request.addOption("--no-mtime")
-        request.addOption("-f", "ba[vcodec=none]/ba")
+        request.addOption("-f", format)
         request.addOption("-P", dir.absolutePath)
-        request.addOption("-o", "app_audio.%(ext)s")
+        request.addOption("-o", "$name.%(ext)s")
         val proxy = sharedPreferences.getString("proxy", "")
         if (!proxy.isNullOrBlank()) request.addOption("--proxy", proxy)
-        return runCatching {
-            RuntimeManager.getInstance().runKillable { id ->
-                RuntimeManager.getInstance().execute(request, id)
-            }
-            dir.listFiles()?.firstOrNull { it.isFile && it.name.startsWith("app_audio.") && !it.name.endsWith(".part") }
-        }.getOrNull()
+        RuntimeManager.getInstance().runKillable { id ->
+            RuntimeManager.getInstance().execute(request, id)
+        }
+        dir.listFiles()?.firstOrNull { it.isFile && it.name.startsWith("$name.") && !it.name.endsWith(".part") }
+            ?: error("no file")
     }
 
     /**
@@ -2173,6 +2204,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         const val DEFAULT_RETRIES = "30"
         const val DEFAULT_DOWNLOAD_SOCKET_TIMEOUT = "60"
         const val INSTAGRAM_APP_API_ARGS = "instagram:app_id=ios"
+        /** app audio at or above this (or xHE-AAC) is taken without looking at the app's single-file video */
+        const val GOOD_APP_AUDIO_KBPS = 110
         const val INSTAGRAM_IOS_USER_AGENT = "Instagram 361.0.0.35.82 (iPhone14,5; iOS 17_6; en_US; en; " +
             "scale=3.00; 1170x2532; 674117118) AppleWebKit/420+"
 
