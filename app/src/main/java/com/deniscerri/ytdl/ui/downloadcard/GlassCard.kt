@@ -216,6 +216,13 @@ object GlassCard {
         val sound = mutableListOf<String>()
         when {
             item.videoPreferences.removeAudio -> sound.add(context.getString(R.string.download_card_no_audio))
+            // the app's xHE-AAC (about 140 kbps) goes in as 192 kbps AAC-LC (see XheAacConverter)
+            PreferenceManager.getDefaultSharedPreferences(context).getBoolean("convert_xhe_aac", true) &&
+                usesInstagramAppAudio(context, item) -> {
+                sound.add("AAC")
+                sound.add("192 kbps")
+                sound.add(context.getString(R.string.quick_instagram_app_audio))
+            }
             audioFormats.isNotEmpty() -> {
                 val audio = audioFormats.first()
                 audioCodecName(audio.acodec)?.let { sound.add(it) }
@@ -247,14 +254,19 @@ object GlassCard {
      * audio (an Instagram login in the cookies, the "App quality" setting; see DownloadWorker), else null
      */
     fun instagramAppAudioBitrate(context: Context, item: DownloadItem): String? {
-        if (item.downloadSections.isNotBlank()) return null
-        if (SocialMediaUtil.siteOf(item.url) != SocialMediaUtil.Site.INSTAGRAM) return null
-        if (!YTDLPUtil.canUseInstagramAppAudio(context, item.url)) return null
+        if (!usesInstagramAppAudio(context, item)) return null
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val chosen = item.audioPreferences.bitrate.takeIf { it.matches(Regex("""\d{2,3}k""")) }
             ?: prefs.getString("audio_bitrate", "")!!.takeIf { it.matches(Regex("""\d{2,3}k""")) }
             ?: "192k"
         return "${chosen.removeSuffix("k").toInt().coerceIn(64, 320)}k"
+    }
+
+    /** YTindir: whether an Instagram download gets the app's audio in place of the website's (see DownloadWorker) */
+    fun usesInstagramAppAudio(context: Context, item: DownloadItem): Boolean {
+        if (item.downloadSections.isNotBlank()) return false
+        if (SocialMediaUtil.siteOf(item.url) != SocialMediaUtil.Site.INSTAGRAM) return false
+        return YTDLPUtil.canUseInstagramAppAudio(context, item.url)
     }
 
     /** the item's file type ("mp3"), null for the default one */

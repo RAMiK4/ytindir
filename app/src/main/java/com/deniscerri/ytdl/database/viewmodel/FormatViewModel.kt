@@ -19,6 +19,7 @@ import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.FormatUtil
 import com.deniscerri.ytdl.util.QuickFormats
+import com.deniscerri.ytdl.util.SocialMediaUtil
 import com.deniscerri.ytdl.util.QuickPick
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -134,8 +135,12 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
                 }else{
                     // YTindir: no low quality audio, videos below 240p or HLS audio copies (when the link has better ones)
                     chosenFormats = QuickFormats.withoutLowQualities(formats)
-                    // YTindir: YouTube: one video per quality, as in the quick list
+                    // YTindir: YouTube: one video per quality, as in the quick list; Instagram too (it lists
+                    // up to four bitrates of a quality), without its videos nothing is known about
                     if (items.first().url.isYoutubeURL()) chosenFormats = QuickFormats.oneVideoPerQuality(chosenFormats)
+                    if (SocialMediaUtil.siteOf(items.first().url) == SocialMediaUtil.Site.INSTAGRAM) {
+                        chosenFormats = QuickFormats.oneVideoPerQuality(QuickFormats.withoutUnknownVideos(chosenFormats))
+                    }
                     if(!isMissingFormats.value){
                         if(items.first().type == DownloadType.audio){
                             chosenFormats = chosenFormats.filter { it.format_note.contains("audio", ignoreCase = true) }

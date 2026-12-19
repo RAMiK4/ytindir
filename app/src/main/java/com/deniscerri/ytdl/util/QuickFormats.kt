@@ -232,6 +232,16 @@ object QuickFormats {
         return formats.filter { it !in videos || it in keep }
     }
 
+    /**
+     * The videos the "All formats" list can't say anything about (no codec, size or bitrate, like
+     * Instagram's "1", "2", "3") left out when the link has videos it knows.
+     */
+    fun withoutUnknownVideos(formats: List<Format>): List<Format> {
+        val unknown: (Format) -> Boolean = { f -> !f.isAudio() && heightOf(f) == null && f.tbrValue() <= 0f && f.filesize <= 0L }
+        if (formats.none { !it.isAudio() && !unknown(it) }) return formats
+        return formats.filterNot(unknown)
+    }
+
     /** an AAC (M4A) audio stream */
     fun isAacAudio(format: Format) = format.isAudio() && (format.acodec.startsWith("mp4a") || format.acodec.startsWith("aac"))
 
