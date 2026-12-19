@@ -8,8 +8,10 @@ How to fill it in:
 - `BUILD`: the GitHub Actions build number from the release tag (`vX.Y.Z-buildBUILD`)
 - The "What's new" lists: the Russian notes (`notes:ru`) from `release-notes/vX.Y.Z.md`, each line starting with `•`
 - The second section is `🔧 Другие улучшения:` (the notes' "Other improvements"); there is no "bug fixes and other improvements" line at the end
-- The arm64 APK (`YTindir-vX.Y.Z_arm64.apk`) is attached to the post on 4PDA, under the first ▷ line
-- `SIZE`: the universal APK's size in MB (decimal, as the release page shows it); the link always points to the latest release, so it never changes
+- The arm64 APK (`YTindir-vX.Y.Z.apk`) is attached to the post on 4PDA, under the first ▷ line
+- `SIZE`: the universal APK's size in MB (decimal, as the release page shows it)
+- The universal APK's link is the release's own file (`vX.Y.Z-buildBUILD`), so an older post keeps
+  giving its own version
 
 ```
 [size=2][b][color="#00cc66"] YTindir[/color][/size][/b] vX.Y.Z ✓
@@ -32,12 +34,55 @@ How to fill it in:
 ▷ [b][color="#00cc66"]YTindir[/color][/b] vX.Y.Z ✓
 
 ▷ [b][color="#00cc66"]YTindir[/color][/b] vX.Y.Z (universal) ✓
-[url="https://github.com/RAMiK4/ytindir/releases/latest/download/YTindir-x-universal.apk"][color="#808080"]YTindir-vX.Y.Z_universal.apk[/color][/url] (SIZE МБ)
+[url="https://github.com/RAMiK4/ytindir/releases/download/vX.Y.Z-buildBUILD/YTindir-vX.Y.Z_universal.apk"][color="#808080"]YTindir-vX.Y.Z_universal.apk[/color][/url] (SIZE МБ)
 ```
 
-## 2.20.0
+## 3.0.0
 
 `BUILD` and `SIZE` are filled in from the release once it is built.
+
+```
+[size=2][b][color="#00cc66"] YTindir[/color][/size][/b] v3.0.0 ✓
+
+[b]Тип:[/b] Новая версия
+[b]Версия:[/b] 3.0.0
+[b]Краткое описание:[/b] YTindir - загрузчик видео и аудио на базе yt-dlp (build BUILD)
+
+[spoiler=☑ Что нового »]
+
+[b]✨ Новые возможности:[/b]
+• Новая карточка загрузки: стеклянный дизайн с превью видео, капсулы качества с размером и частотой кадров (от 8K до 240p у видео, где они есть), капсулы Opus, M4A и MP3 для аудио и круглые кнопки «Обложка», «Субтитры», «Вырезать», «Обрезать» и других опций
+• Кнопка «Скачать» показывает размер выбранного формата; рядом — кнопка типа файла
+• Название и автор: нажатие на название открывает их редактирование, шаблон имени файла — в том же окне
+• Новая тема «Современная» по умолчанию; «Современная красная» — её красный вариант, а прежний вид остался как «Классическая» (Настройки → Общие → Акценты)
+• Все форматы: новая панель с данными каждого формата (разрешение, кодек, битрейт), от 8K до 240p у видео, где они есть; выбранный формат отмечен, дублированные звуковые дорожки показаны с языком
+• Карточка результата: новый плеер с перемоткой на 10 секунд и полноэкранный режим, который правильно поворачивается горизонтально
+• Обрезать: новые пропорции 3:4, 4:5, 5:4 и 9:21; рамка двигается прямо на видео, «Сбросить» снова ставит её по центру
+• Карточка загрузки спрашивает перед закрытием, а «Вырезать» — перед выходом без вырезания
+• Главная: «×» в строке поиска очищает поиск или карточку вставленной ссылки
+• Новая настройка открывает карточку загрузки без обложки видео (Настройки → Загрузки → Обложка в карточке загрузки)
+
+[b]🔧 Другие улучшения:[/b]
+• Главная, Настройки, «Больше» и другие экраны в новом стиле, с новым логотипом
+• Быстрое меню загрузки YouTube в стиле новой карточки загрузки
+• Свободное место: предупреждение в строке папки, если выбранный формат не помещается
+• Все форматы: оригинальный звук только Opus и M4A; из типов видеофайлов убраны FLV и AVI
+• Instagram: видео, истории и звук M4A скачиваются с более качественным звуком приложения (при входе в Instagram); в карточке загрузки он показан как «Высокое качество звука»
+• Instagram: во «Все форматы» одно видео на каждое качество, без вариантов «1», «2», «3» без данных
+• YouTube: если язык звука не выбран, скачивается оригинальная звуковая дорожка, а не автоматический дубляж; имя исполнителя больше не повторяется в тегах
+• Загрузка, которую не удалось переместить в её папку, не теряется: она остаётся в кэше приложения и отмечается как ошибка; отменённая загрузка, поставленная первой, больше не задерживает очередь
+• Сервер BgUtils PO Token сам запускается снова, если система его остановила
+
+[/spoiler]
+[center][b]Скачать ↆ Download[/b][/center]
+
+▷ [b][color="#00cc66"]YTindir[/color][/b] v3.0.0 ✓
+
+▷ [b][color="#00cc66"]YTindir[/color][/b] v3.0.0 (universal) ✓
+[url="https://github.com/RAMiK4/ytindir/releases/download/v3.0.0-buildBUILD/YTindir-v3.0.0_universal.apk"][color="#808080"]YTindir-v3.0.0_universal.apk[/color][/url] (SIZE МБ)
+```
+
+## Previous: 2.20.0
 
 ```
 [size=2][b][color="#00cc66"] YTindir[/color][/size][/b] v2.20.0 ✓
@@ -79,40 +124,4 @@ How to fill it in:
 
 ▷ [b][color="#00cc66"]YTindir[/color][/b] v2.20.0 (universal) ✓
 [url="https://github.com/RAMiK4/ytindir/releases/latest/download/YTindir-x-universal.apk"][color="#808080"]YTindir-v2.20.0_universal.apk[/color][/url] (SIZE МБ)
-```
-
-## Previous: 2.19.0
-
-```
-[size=2][b][color="#00cc66"] YTindir[/color][/size][/b] v2.19.0 ✓
-
-[b]Тип:[/b] Новая версия
-[b]Версия:[/b] 2.19.0
-[b]Краткое описание:[/b] YTindir - загрузчик видео и аудио на базе yt-dlp (build BUILD)
-
-[spoiler=☑ Что нового »]
-
-[b]✨ Новые возможности:[/b]
-• Окно загрузки, открытое из меню «Поделиться», остаётся в недавних приложениях: можно перейти в другое приложение и вернуться к нему
-• «Закрыть окно загрузки?»: если заданы фрагменты или кадрирование, смахивание окна вниз, нажатие за его пределами или кнопка «Назад» сначала спрашивают (Закрыть / Продолжить), и настройки не теряются
-• Кнопка «OK» под списком фрагментов на экране «Вырезать», возвращает в окно загрузки
-• Загрузки продолжаются с места остановки: остановленная или прерванная загрузка не начинается заново, а продолжается со скачанной части
-• Минималистичная панель навигации: только значки, на более компактной панели (Настройки → Общие → Разное → Минималистичная панель навигации); у панели навигации также более чёткий эффект стекла и компактная капсула
-
-[b]🔧 Изменения и улучшения:[/b]
-• Reels, истории и публикации Instagram снова скачиваются в полном качестве, если в Cookies есть аккаунт Instagram; «Качество как в приложении Instagram» снова включено по умолчанию
-• Публикации и Reels Instagram сначала открываются как у гостя без входа, в полном качестве; скачиваются и публикации, закрытые для аккаунта, с которого выполнен вход, и работают ссылки instagram.com/share/
-• В полном списке форматов YouTube одно видео на каждое качество, как в быстром списке; видео со встроенным звуком скрыты, если в этом качестве есть отдельное видео
-• Быстрый список качества YouTube: выбор всегда отмечается, и список остаётся открытым; настройка «Выбор открывает карточку загрузки» удалена
-• Ссылки на видео YouTube с &list= скачивают само видео
-• Прогресс активных загрузок сразу виден при повторном открытии экрана «Загрузки»
-• Текст песни запрашивается повторно, если сайт с текстами занят
-
-[/spoiler]
-[center][b]Скачать ↆ Download[/b][/center]
-
-▷ [b][color="#00cc66"]YTindir[/color][/b] v2.19.0 ✓
-
-▷ [b][color="#00cc66"]YTindir[/color][/b] v2.19.0 (universal) ✓
-[url="https://github.com/RAMiK4/ytindir/releases/latest/download/YTindir-x-universal.apk"][color="#808080"]YTindir-v2.19.0_universal.apk[/color][/url] (SIZE МБ)
 ```

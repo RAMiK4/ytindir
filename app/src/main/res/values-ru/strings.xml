@@ -755,7 +755,7 @@
     <string name="format_group_original">%1$s • Оригинальная озвучка</string>
     <string name="format_group_dubbed">%1$s • Озвучка / дубляж (%2$d)</string>
     <string name="youtube_quick_format_list">Быстрое меню загрузки YouTube</string>
-    <string name="youtube_quick_format_list_summary">Нажатие на качество в карточке загрузки открывает короткий список, как меню загрузки YouTube. Если выключено, открывается список всех форматов</string>
+    <string name="youtube_quick_format_list_summary">Для ссылки YouTube сначала открывается короткий список, как меню загрузки YouTube; «Все параметры» показывает карточку загрузки. Если выключено, сразу открывается карточка загрузки</string>
     <string name="quick_pick_opens_card">Выбор открывает карточку загрузки</string>
     <string name="quick_pick_opens_card_summary">Нажатие на качество или формат в быстром списке возвращает к карточке загрузки, чтобы изменить другие параметры. Если выключено, выбор отмечается, а кнопка «Скачать» в списке начинает загрузку</string>
     <string name="quick_hint_best_quality">Лучшее качество</string>
@@ -763,6 +763,7 @@
     <string name="quick_hint_recommended">Рекомендуется</string>
     <string name="quick_hint_smaller_file">Файл меньше</string>
     <string name="quick_source_audio">Исходный звук</string>
+    <string name="quick_instagram_app_audio">Высокое качество звука</string>
     <string name="quick_original_size">Исходный размер</string>
     <string name="quick_thumbnail_saved">Обложка сохранена</string>
 
@@ -805,8 +806,14 @@
     <string name="name_sample_title">Название видео</string>
     <string name="discard_card_title">Закрыть окно загрузки?</string>
     <string name="discard_card_message">Заданные здесь фрагменты и кадрирование будут потеряны.</string>
+    <string name="discard_card_message_nothing">Пока ничего не скачано.</string>
     <string name="discard_card_close">Закрыть</string>
     <string name="discard_card_keep">Продолжить</string>
+    <string name="discard_cut_title">Выйти, не вырезав?</string>
+    <string name="discard_cut_message">Выбранные начало и конец ещё не вырезаны. Нажмите «Вырезать», чтобы сохранить их.</string>
+    <string name="clear_search">Очистить</string>
+    <string name="download_card_show_cover">Обложка в карточке загрузки</string>
+    <string name="download_card_show_cover_summary">Показывать обложку видео в карточке загрузки. Если выключено, карточка открывается только с названием и опциями</string>
     <string name="audio_from_video_quality">Скачивание аудио с сайтов только с видео</string>
     <string name="audio_from_video_quality_summary">На сайтах без отдельной аудиодорожки (например, Rutube) звук берётся из видео. Маленькое видео — во много раз меньше трафика</string>
     <string name="audio_from_video_smallest">Из самого маленького видео (144p/240p)</string>
@@ -835,4 +842,24 @@
     <string name="reset_to_defaults">Сбросить настройки</string>
     <string name="reset_to_defaults_summary">Все настройки вернутся к значениям новой установки</string>
     <string name="reset_to_defaults_confirm">Все настройки вернутся к значениям по умолчанию. Папки, ваши шаблоны имён и источники yt-dlp сохранятся. Продолжить?</string>
+    <!-- YTindir: the download card (glass) -->
+    <string name="download_card_subtitles">Субтитры</string>
+    <string name="download_card_cover">Обложка</string>
+    <string name="download_card_lyrics">Текст</string>
+    <string name="download_card_audio_codec">аудио %1$s</string>
+    <string name="download_card_no_audio">Без звука</string>
+    <string name="download_card_title_author">Название и автор</string>
+    <string name="download_card_best">Лучшее</string>
+    <string name="download_card_recode">Перекодировать</string>
+    <string name="download_card_live">Эфир</string>
+    <string name="download_card_sponsor">Спонсор</string>
+    <string name="download_card_commands">Команды</string>
+    <string name="download_card_incognito">Инкогнито</string>
+    <string name="download_card_videos">Видео</string>
+    <string name="accent_modern">Современная</string>
+    <string name="accent_modern_red">Современная красная</string>
+    <string name="accent_classic">Классическая</string>
+    <string name="download_card_container_locked">Обрезка и режим совместимости фиксируют тип файла</string>
+    <string name="download_card_no_space">Недостаточно места · свободно %1$s</string>
+    <string name="player_unavailable">Это видео нельзя воспроизвести здесь</string>
 </resources>

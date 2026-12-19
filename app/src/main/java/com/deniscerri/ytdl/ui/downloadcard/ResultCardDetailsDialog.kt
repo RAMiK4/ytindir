@@ -5,7 +5,9 @@ import android.app.Dialog
 import android.app.DownloadManager
 import android.content.Context
 import android.content.DialogInterface
+import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
@@ -13,20 +15,38 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.DisplayMetrics
+import android.provider.Settings
+import android.view.Gravity
+import android.view.OrientationEventListener
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.ui.DefaultTrackNameProvider
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
@@ -50,19 +70,25 @@ import com.deniscerri.ytdl.database.viewmodel.YTDLPViewModel
 import com.deniscerri.ytdl.ui.adapter.ActiveDownloadMinifiedAdapter
 import com.deniscerri.ytdl.ui.adapter.GenericDownloadAdapter
 import com.deniscerri.ytdl.util.Extensions.setFullScreen
+import com.deniscerri.ytdl.util.FloatingNavUtil
+import com.deniscerri.ytdl.util.GlassBackdrop
 import com.deniscerri.ytdl.util.NotificationUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.deniscerri.ytdl.util.VideoPlayerUtil
+import com.deniscerri.ytdl.util.YoutubeThumbnail
+import com.deniscerri.ytdl.util.PreviewPlayer
 import com.deniscerri.ytdl.util.WorkerEventBus
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.elevation.SurfaceColors
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
+import com.squareup.picasso.Picasso
 import it.xabaras.android.recyclerview.swipedecorator.RecyclerViewSwipeDecorator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -89,6 +115,8 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
     private lateinit var sharedPreferences: SharedPreferences
     private lateinit var dialogView : View
     private lateinit var item: ResultItem
+    // YTindir: the blurred cover behind the card's top
+    private var backdrop: GlassBackdrop? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -123,14 +151,26 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         super.setupDialog(dialog, style)
         val view = LayoutInflater.from(context).inflate(R.layout.result_card_details, null)
         dialog.setContentView(view)
-        dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
+        // YTindir: the navigation bar in the glass card's colour
+        dialog.window?.navigationBarColor = ContextCompat.getColor(requireContext(), R.color.glass_sheet_bg)
 
         dialog.setOnShowListener {
-            val behavior = BottomSheetBehavior.from(dialogView.parent as View)
+            val sheet = dialogView.parent as View
+            val behavior = BottomSheetBehavior.from(sheet)
+            // YTindir: the glass card's colour, round top corners and the blurred cover behind its top
+            backdrop = FloatingNavUtil.styleGlassSheet(sheet, dialogView).also { b ->
+                if (::item.isInitialized) b.load(item.thumb)
+            }
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             if(resources.getBoolean(R.bool.isTablet) || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE){
                 dialog.setFullScreen()
+            } else {
+                // the whole card at once, under the app's top bar; a swipe down closes it
+                behavior.skipCollapsed = true
+                behavior.maxHeight = FloatingNavUtil.glassSheetMaxHeight(requireActivity())
+                behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                sheet.requestLayout()
             }
         }
     }
@@ -153,13 +193,25 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         item = i
 
         //remove outdated player url of 1hr so it can refetch it in the player
-        if (item.creationTime > System.currentTimeMillis() - 3600000) item.urls = ""
+        // YTindir: creationTime is in seconds; a link older than an hour has expired
+        if (item.creationTime < System.currentTimeMillis() / 1000 - 3600) item.urls = ""
 
         activeAdapter = ActiveDownloadMinifiedAdapter(this,requireActivity())
         queuedAdapter = GenericDownloadAdapter(this,requireActivity())
 
-        val bottomSheetLink = view.findViewById<MaterialButton>(R.id.bottom_sheet_link)
-        val downloadThumb = view.findViewById<MaterialButton>(R.id.download_thumb)
+        val downloadThumb = view.findViewById<Chip>(R.id.download_thumb)
+        val shareLink = view.findViewById<Chip>(R.id.share_link)
+        videoView = view.findViewById(R.id.video_view)
+        // YTindir: the cover in the player's overlay: over the video's surface (a SurfaceView shows black
+        // until its first frame, even under a view behind it) and under the controls. It never sizes the
+        // player, so hiding it can't fold the player up.
+        val cover = ImageView(requireContext()).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        videoView.overlayFrameLayout?.addView(cover, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val playerError = view.findViewById<TextView>(R.id.player_error)
         val title = view.findViewById<TextView>(R.id.title)
         val bottomInfo = view.findViewById<TextView>(R.id.bottom_info)
         val downloadMusic = view.findViewById<Button>(R.id.download_music)
@@ -236,22 +288,40 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         }
 
 
-        bottomSheetLink.text = item.url
-        bottomSheetLink.setOnClickListener{
-            UiUtil.openLinkIntent(requireContext(), item.url)
-        }
-        bottomSheetLink.setOnLongClickListener{
-            UiUtil.copyLinkToClipBoard(requireContext(), item.url)
-            true
-        }
-
         downloadThumb.isVisible = item.thumb.isNotBlank()
+        // YTindir: the largest cover the video has (maxresdefault, else the next size), not the list's small one
         downloadThumb.setOnClickListener {
-            UiUtil.openLinkIntent(requireContext(), item.thumb)
+            lifecycleScope.launch {
+                val largest = withContext(Dispatchers.IO) {
+                    YoutubeThumbnail.largestUrl(item.url) ?: YoutubeThumbnail.largestUrl(item.thumb)
+                }
+                runCatching { UiUtil.openLinkIntent(requireContext(), largest ?: item.thumb) }
+            }
         }
 
-        title.text = item.title
-        bottomInfo.text = item.author
+        shareLink.isVisible = item.url.isNotBlank()
+        shareLink.setOnClickListener {
+            runCatching {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, item.url)
+                    if (item.title.isNotBlank()) putExtra(Intent.EXTRA_SUBJECT, item.title)
+                }
+                startActivity(Intent.createChooser(send, getString(R.string.share)))
+            }
+        }
+
+        // YTindir: the title and "channel · site 🔗" centred, as on the download card: the site opens the
+        // link, the link icon copies it
+        title.text = item.title.ifBlank { item.url }
+        GlassCard.bindMeta(bottomInfo, item.author, item.url, showLink = true)
+        bottomInfo.isVisible = bottomInfo.text.isNotBlank()
+
+        // the cover until the video's first frame (it stays for a sound-only stream)
+        if (item.thumb.isNotBlank()) {
+            runCatching { Picasso.get().load(item.thumb).fit().centerCrop().into(cover) }
+        }
+        backdrop?.load(item.thumb)
 
         downloadMusic.setOnClickListener {
             onButtonClick(DownloadType.audio)
@@ -270,45 +340,106 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         }
 
 
-        videoView = view.findViewById(R.id.video_view)
-        val player = VideoPlayerUtil.buildPlayer(requireContext())
+        val player = VideoPlayerUtil.buildPlayer(requireContext(), seekIncrementMs = 10_000L)
         videoView.player = player
 
-        val loading = view.findViewById<ProgressBar>(R.id.loading)
+        val loading = view.findViewById<View>(R.id.loading)
 
-        lifecycleScope.launch {
-            try {
-                val data = withContext(Dispatchers.IO) {
-                    if (item.urls.isEmpty()) {
-                        resultViewModel.getStreamingUrlAndChapters(item.url)
-                    }else{
-                        Pair(item.urls.split("\n"), null)
+        // YTindir: the links to play: the ones the result already has, else NewPipe's (YouTube) or yt-dlp's.
+        // A stream that won't play gets one more try with fresh links from yt-dlp before the note shows.
+        var retried = false
+        fun play(fresh: Boolean, startAt: Long = 0L) {
+            playerError.isVisible = false
+            loading.isVisible = true
+            lifecycleScope.launch {
+                try {
+                    val data = withContext(Dispatchers.IO) {
+                        if (fresh || item.urls.isBlank()) {
+                            resultViewModel.getStreamingUrlAndChapters(item.url, skipNewPipe = fresh)
+                        } else {
+                            Pair(item.urls.split("\n"), null)
+                        }
+                    }
+
+                    val urls = data.first.filter { it.isNotBlank() }
+                    if (urls.isEmpty()) throw Exception("No Data found!")
+
+                    val factory = DefaultMediaSourceFactory(requireContext())
+                    if (urls.size >= 2) {
+                        val first: MediaSource = factory.createMediaSource(MediaItem.fromUri(Uri.parse(urls[0])))
+                        val second: MediaSource = factory.createMediaSource(MediaItem.fromUri(Uri.parse(urls[1])))
+                        player.setMediaSource(MergingMediaSource(first, second))
+                    } else {
+                        player.setMediaItem(MediaItem.fromUri(Uri.parse(urls[0])))
+                    }
+
+                    if (startAt > 0) player.seekTo(startAt)
+                    player.prepare()
+                    player.play()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    if (!fresh && !retried) {
+                        retried = true
+                        play(fresh = true)
+                    } else {
+                        loading.isVisible = false
+                        playerError.isVisible = true
                     }
                 }
-
-                if (data.first.isEmpty()) throw Exception("No Data found!")
-                loading.isVisible = false
-
-                val urls = data.first
-                if (urls.size == 2){
-                    val audioSource : MediaSource =
-                        DefaultMediaSourceFactory(requireContext())
-                            .createMediaSource(MediaItem.fromUri(Uri.parse(urls[0])))
-                    val videoSource: MediaSource =
-                        DefaultMediaSourceFactory(requireContext())
-                            .createMediaSource(MediaItem.fromUri(Uri.parse(urls[1])))
-                    player.setMediaSource(MergingMediaSource(videoSource, audioSource))
-                }else{
-                    player.addMediaItem(MediaItem.fromUri(Uri.parse(urls[0])))
-                }
-
-                player.prepare()
-                player.play()
-            }catch (e: Exception){
-                loading.isVisible = false
-                e.printStackTrace()
             }
         }
+
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                when (playbackState) {
+                    Player.STATE_BUFFERING -> loading.isVisible = true
+                    Player.STATE_READY, Player.STATE_ENDED -> loading.isVisible = false
+                    else -> {}
+                }
+            }
+
+            override fun onRenderedFirstFrame() {
+                cover.isVisible = false
+            }
+
+            // a video stream that came without its sound (the saved or NewPipe's links): one more try with
+            // yt-dlp's, which give the picture and the sound together
+            override fun onTracksChanged(tracks: Tracks) {
+                if (tracks.groups.isEmpty() || retried) return
+                if (tracks.containsType(C.TRACK_TYPE_VIDEO) && !tracks.containsType(C.TRACK_TYPE_AUDIO)) {
+                    retried = true
+                    item.urls = ""
+                    val position = player.currentPosition
+                    player.stop()
+                    player.clearMediaItems()
+                    play(fresh = true, startAt = position)
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                error.printStackTrace()
+                cover.isVisible = true
+                if (!retried) {
+                    retried = true
+                    item.urls = ""
+                    player.stop()
+                    player.clearMediaItems()
+                    play(fresh = true)
+                } else {
+                    loading.isVisible = false
+                    playerError.isVisible = true
+                }
+            }
+        })
+
+        // YTindir: full screen: the same player in a black window over everything
+        videoView.setFullscreenButtonClickListener { full ->
+            if (full) enterFullscreen()
+        }
+
+        play(fresh = false)
+
+        startOrientationWatch()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -348,6 +479,11 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
         }
     }
 
+    override fun onDestroyView() {
+        stopOrientationWatch()
+        super.onDestroyView()
+    }
+
     override fun onCancel(dialog: DialogInterface) {
         super.onCancel(dialog)
         cleanUp()
@@ -360,9 +496,113 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
 
 
     private fun cleanUp(){
+        stopOrientationWatch()
         kotlin.runCatching {
-            videoView.player?.stop()
-            videoView.player?.release()
+            val player = videoView.player ?: PreviewPlayer.player
+            if (PreviewPlayer.player === player) PreviewPlayer.player = null
+            player?.stop()
+            player?.release()
+        }
+    }
+
+    // YTindir: full screen is a screen of its own (FullscreenPlayerActivity) that really turns to the
+    // side, so the back gesture and the home bar follow the turned screen; this card's screen stays as it is
+    private var inFullscreen = false
+
+    private var orientationListener: OrientationEventListener? = null
+    private var savedOrientation: Int? = null
+    private var sensorTurn = 0f
+    private var pendingTurn: Float? = null
+    private var pendingSince = 0L
+
+    /**
+     * YTindir: the activity is rebuilt when the screen turns, which would close the player (and crashed
+     * the app). While the card is open on an upright phone the screen keeps its orientation, and turning
+     * the phone sideways (with auto-rotate on) opens a wide video in full screen.
+     */
+    private fun startOrientationWatch() {
+        val activity = activity ?: return
+        if (resources.getBoolean(R.bool.isTablet) ||
+            resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT) return
+        if (savedOrientation == null) {
+            savedOrientation = activity.requestedOrientation
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+        if (orientationListener != null) return
+        orientationListener = object : OrientationEventListener(requireContext()) {
+            override fun onOrientationChanged(orientation: Int) {
+                if (orientation == ORIENTATION_UNKNOWN) return
+                val turn = when (orientation) {
+                    in 0..25, in 335..359 -> 0f
+                    in 60..120 -> -90f
+                    in 240..300 -> 90f
+                    else -> return
+                }
+                val now = System.currentTimeMillis()
+                if (turn != pendingTurn) {
+                    pendingTurn = turn
+                    pendingSince = now
+                    return
+                }
+                // the same side for a moment, not a shake
+                if (now - pendingSince < 350 || turn == sensorTurn) return
+                sensorTurn = turn
+                onPhoneTurned(turn)
+            }
+        }.also { if (it.canDetectOrientation()) it.enable() }
+    }
+
+    private fun stopOrientationWatch() {
+        orientationListener?.disable()
+        orientationListener = null
+        savedOrientation?.let { saved -> runCatching { activity?.requestedOrientation = saved } }
+        savedOrientation = null
+    }
+
+    private fun autoRotateOn(): Boolean = runCatching {
+        Settings.System.getInt(requireContext().contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+    }.getOrDefault(false)
+
+    private fun onPhoneTurned(turn: Float) {
+        // in full screen, its own screen follows the phone
+        if (!isAdded || inFullscreen || turn == 0f || !autoRotateOn()) return
+        val player = videoView.player ?: return
+        if (isWide(player)) videoView.setFullscreenButtonState(true)
+    }
+
+    private fun isWide(player: Player): Boolean {
+        val size = player.videoSize
+        return size.width > 0 && size.height > 0 && size.width * size.pixelWidthHeightRatio > size.height
+    }
+
+    private fun enterFullscreen() {
+        val player = videoView.player ?: return
+        if (inFullscreen) return
+        inFullscreen = true
+        PreviewPlayer.player = player
+        // the picture goes to the full screen's player view
+        videoView.player = null
+        runCatching {
+            startActivity(Intent(requireContext(), FullscreenPlayerActivity::class.java)
+                .putExtra(FullscreenPlayerActivity.EXTRA_WIDE, isWide(player)))
+            activity?.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        }.onFailure {
+            inFullscreen = false
+            videoView.player = player
+            videoView.setFullscreenButtonState(false)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // back from full screen: the picture and the controls on the card again
+        if (inFullscreen) {
+            inFullscreen = false
+            val player = PreviewPlayer.player
+            if (player != null && ::videoView.isInitialized) {
+                videoView.player = player
+                videoView.setFullscreenButtonState(false)
+            }
         }
     }
 

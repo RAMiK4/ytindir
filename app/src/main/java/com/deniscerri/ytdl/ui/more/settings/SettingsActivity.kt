@@ -1,5 +1,6 @@
 package com.deniscerri.ytdl.ui.more.settings
 
+import com.deniscerri.ytdl.util.ThemeUtil
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -146,6 +147,7 @@ class SettingsActivity : BaseActivity(), SettingHost {
 
         //setup search
         val searchBar = binding.searchBar
+        ThemeUtil.styleSearchBar(searchBar)
         val searchView = binding.searchView
         searchView.setupWithSearchBar(searchBar)
 

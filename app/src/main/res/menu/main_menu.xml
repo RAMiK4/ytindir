@@ -3,6 +3,14 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:context=".MainActivity" >
 
+    <!-- YTindir: clears the search or the pasted link's results and loads the home page again -->
+    <item
+        android:id="@+id/clear_search"
+        android:icon="@drawable/baseline_close_24"
+        android:title="@string/clear_search"
+        android:visible="false"
+        app:showAsAction="always" />
+
     <item
         android:id="@+id/delete_results"
         android:title="@string/remove_results"
