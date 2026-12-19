@@ -21,19 +21,12 @@ from yt_dlp.utils.networking import random_user_agent
 
 
 class YTindirInstagramIE(InstagramIE, plugin_name='ytindir'):
-    _APP_API = 'https://i.instagram.com/api/v1'
     _IOS_APP_ID = '124024574287414'
     _IOS_USER_AGENT = (
         'Instagram 361.0.0.35.82 (iPhone14,5; iOS 17_6; en_US; en; '
         'scale=3.00; 1170x2532; 674117118)')
-    # a newer iPhone app, and the Android app (its own app id)
-    _IOS_NEW_USER_AGENT = (
-        'Instagram 410.1.0.28.91 (iPhone16,2; iOS 18_6; en_US; en; '
-        'scale=3.00; 1290x2796; 851218512)')
-    _ANDROID_APP_ID = '567067343352427'
-    _ANDROID_USER_AGENT = (
-        'Instagram 410.0.0.53.71 Android (34/14; 480dpi; 1080x2400; vivo; V2309A; PD2309; '
-        'qcom; en_US; 851218633)')
+    # the app API answers a website login only on www.instagram.com, asked as the iPhone app
+    _APP_API_WWW = 'https://www.instagram.com/api/v1'
 
     def _instagram_cookies(self):
         return [c for c in self.cookiejar if 'instagram.com' in (c.domain or '')]
@@ -64,29 +57,19 @@ class YTindirInstagramIE(InstagramIE, plugin_name='ytindir'):
                 self.cookiejar.set_cookie(c)
 
     def _app_media_info(self, video_id):
-        # cookies saved by a browser can belong to www.instagram.com only: the app API needs them too
-        for name, morsel in self._get_cookies('https://www.instagram.com/').items():
-            self._set_cookie('.instagram.com', name, morsel.value)
+        # as the iPhone app on www.instagram.com (see _app_api_extract)
         return traverse_obj(self._download_json(
-            f'{self._APP_API}/media/{_id_to_pk(video_id)}/info/', video_id,
-            'Downloading video info (app)', headers={
-                'User-Agent': self._IOS_USER_AGENT,
-                'X-IG-App-ID': self._IOS_APP_ID,
-                'Accept': '*/*',
-            }), ('items', 0, {dict}))
+            f'{self._APP_API_WWW}/media/{_id_to_pk(video_id)}/info/', video_id,
+            'Downloading video info (app)', headers=self._ios_app_headers(True)), ('items', 0, {dict}))
 
-    def _ios_app_headers(self, full, user_agent=None, app_id=None):
+    def _ios_app_headers(self, full):
         """
         The headers of the iPhone app. [full] adds what the app itself sends (its capabilities,
         device and session ids, the account's ids and CSRF token from the cookies), without the
         website's Origin: a website login read as the app is answered "something went wrong"
         when it looks like neither.
         """
-        headers = {
-            'User-Agent': user_agent or self._IOS_USER_AGENT,
-            'X-IG-App-ID': app_id or self._IOS_APP_ID,
-            'Accept': '*/*',
-        }
+        headers = {'User-Agent': self._IOS_USER_AGENT, 'X-IG-App-ID': self._IOS_APP_ID, 'Accept': '*/*'}
         if not full:
             return headers
         cookies = self._get_cookies('https://www.instagram.com/')
@@ -122,38 +105,19 @@ class YTindirInstagramIE(InstagramIE, plugin_name='ytindir'):
 
     def _app_api_extract(self, url):
         """
-        The post from the app's API (YTindir's app audio), tried with the iPhone app's own headers,
-        then with only its user agent and app id, then as yt-dlp sends them; what Instagram answered
-        to each when none gives the post.
+        The post from the app's API (YTindir's app audio): one request, as the iPhone app on
+        www.instagram.com, the only way that answers a website login. On i.instagram.com (also with
+        a newer iPhone app or the Android app) it answers "We're sorry, but something went wrong".
         """
         video_id = self._match_valid_url(url).group('id')
-        # cookies saved by a browser can belong to www.instagram.com only: the app API needs them too
-        for name, morsel in self._get_cookies('https://www.instagram.com/').items():
-            self._set_cookie('.instagram.com', name, morsel.value)
-        failures = []
-        pk = _id_to_pk(video_id)
-        for name, base, headers in (
-            ('iPhone', self._APP_API, self._ios_app_headers(True)),
-            ('new iPhone', self._APP_API, self._ios_app_headers(True, self._IOS_NEW_USER_AGENT)),
-            ('Android', self._APP_API, self._ios_app_headers(True, self._ANDROID_USER_AGENT, self._ANDROID_APP_ID)),
-            ('iPhone on www', 'https://www.instagram.com/api/v1', self._ios_app_headers(True)),
-            ('plain', self._APP_API, self._ios_app_headers(False)),
-        ):
-            try:
-                data = self._download_json(
-                    f'{base}/media/{pk}/info/', video_id,
-                    f'Downloading video info (app, {name})', headers=headers)
-            except ExtractorError as e:
-                failures.append(f'{name}: ' + (f'HTTP {e.cause.status}' if isinstance(e.cause, HTTPError) else (e.msg or type(e).__name__)[:80]))
-                continue
-            item = traverse_obj(data, ('items', 0, {dict}))
-            if item:
-                # (YTindir reads this line for its download log)
-                self.to_screen(f'YTindir app API: answered as {name}' + (f' ({"; ".join(failures)} before)' if failures else ''))
-                return self._extract_product(item)
+        data = self._download_json(
+            f'{self._APP_API_WWW}/media/{_id_to_pk(video_id)}/info/', video_id,
+            'Downloading video info (app)', headers=self._ios_app_headers(True))
+        item = traverse_obj(data, ('items', 0, {dict}))
+        if not item:
             answer = ', '.join(f'{k}={str(v)[:60]}' for k, v in (data or {}).items() if k != 'items') or 'nothing'
-            failures.append(f'{name}: {answer}')
-        raise ExtractorError(f'The app API gave no post ({"; ".join(failures)})', expected=True)
+            raise ExtractorError(f'The app API gave no post ({answer})', expected=True)
+        return self._extract_product(item)
 
     def _real_extract(self, url):
         if not self._is_logged_in:

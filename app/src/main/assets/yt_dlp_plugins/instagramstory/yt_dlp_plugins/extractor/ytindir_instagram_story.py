@@ -5,8 +5,9 @@ YTindir: Instagram stories and highlights through Instagram's own APIs, the way 
 yt-dlp finds the account's id in the story web page, which Instagram no longer fills in, so it
 answers "You need to log in" even with a logged-in account in the cookies. Here a story link is
 read straight from its media info, and a whole story or highlight from the reels_media API with the
-account id taken from the profile API. Each call is tried on the website's API (web app id) and on
-the app's API (iOS app id and user agent). When every way fails, yt-dlp's own story extractor runs
+account id taken from the profile API. Each call is tried as the website (web app id) and as the
+iPhone app (iOS app id and the app's own headers), both on www.instagram.com: i.instagram.com answers
+a website login "something went wrong". When every way fails, yt-dlp's own story extractor runs
 as before, so a fix in yt-dlp keeps working with this plugin in place.
 """
 
@@ -19,7 +20,6 @@ from yt_dlp.utils import ExtractorError, filter_dict, str_or_none, traverse_obj
 
 class YTindirInstagramStoryIE(InstagramStoryIE, plugin_name='ytindir'):
     _WEB_API = 'https://www.instagram.com/api/v1'
-    _APP_API = 'https://i.instagram.com/api/v1'
     _IOS_APP_ID = '124024574287414'
     _WEB_APP_ID = '936619743392459'
     _IOS_USER_AGENT = (
@@ -85,15 +85,14 @@ class YTindirInstagramStoryIE(InstagramStoryIE, plugin_name='ytindir'):
         """The same call on the website's API, then on the app's; the answers and why they failed."""
         # the website's API first (its video streams are H.264 / VP9); with app_id=ios (how YTindir
         # gets the app's higher quality xHE-AAC audio) the app's API first
-        # (the app's API with the iPhone app's own headers first, then with only its user agent and id)
-        ways = [(False, False), (True, True), (True, False)] if self._is_web_app else [(True, True), (True, False), (False, False)]
-        for app, full in ways:
-            base = self._APP_API if app else self._WEB_API
-            name = ('app' + (' headers' if full else '')) if app else 'web'
+        # (the app's API answers a website login only on www.instagram.com with the iPhone app's own
+        # headers; on i.instagram.com it says "something went wrong")
+        for app in ((False, True) if self._is_web_app else (True, False)):
+            name = 'app' if app else 'web'
             try:
                 data = self._download_json(
-                    f'{base}/{path}', video_id, f'{note} ({name})',
-                    query=query, headers=self._headers(app, full))
+                    f'{self._WEB_API}/{path}', video_id, f'{note} ({name})',
+                    query=query, headers=self._headers(app, full=True))
                 if isinstance(data, dict) and data.get('status') != 'fail':
                     return data
                 self._failures.append(f'{name} {path}: {traverse_obj(data, "message") or "no data"}')

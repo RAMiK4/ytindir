@@ -706,12 +706,12 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
         }
         run {
             val shown = shownFor("m4a", m4a)
-            // an Instagram post with a login: the app's own AAC, usually about 150 kbps (see DownloadWorker)
-            val appKbps = QuickFormats.INSTAGRAM_APP_AAC_KBPS.takeIf { GlassCard.instagramAppAudioBitrate(context, item) != null }
+            // an Instagram post with a login: the app's xHE-AAC as AAC-LC at the audio bitrate (see DownloadWorker)
+            val appKbps = GlassCard.instagramAppAudioBitrate(context, item)?.removeSuffix("k")?.toIntOrNull()
             val bytes = if (appKbps != null) { if (showSize) QuickFormats.mp3SizeEstimate(aac, item.duration, appKbps) ?: 0L else 0L }
                 else sizeOf(shown)
             if (chosenKey == "m4a") selectedSize = bytes
-            val label = if (appKbps != null) GlassCard.sizeLabel(bytes)?.let { "≈$it" } ?: "≈$appKbps kbps"
+            val label = if (appKbps != null) GlassCard.sizeLabel(bytes) ?: "$appKbps kbps"
                 else sub(bytes, shown) ?: if (aac == null) "AAC" else null
             capsules.add(GlassCard.Capsule("M4A", label, chosenKey == "m4a") {
                 if (chosenKey != "m4a") pick(m4a, "m4a")

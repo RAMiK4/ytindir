@@ -355,8 +355,6 @@ object QuickFormats {
     /** YouTube's AAC audio (itag 140) */
     const val USUAL_AAC_KBPS = 128
     const val MP3_KBPS = 192
-    // YTindir: the usual bitrate of the AAC in Instagram's app videos, which its M4A gets
-    const val INSTAGRAM_APP_AAC_KBPS = 150
     // YTindir: what the quick MP3 is made from, shown in its row and on the download card
     const val MP3_SOURCE_LABEL = "Opus → MP3"
 
