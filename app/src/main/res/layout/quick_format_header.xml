@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- YTindir: a group of the YouTube quick download menu (Download quality, Audio only) -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingHorizontal="24dp"
-    android:paddingTop="8dp"
-    android:paddingBottom="2dp"
-    android:textColor="?attr/colorOnSurfaceVariant"
-    android:textSize="13sp" />
+    android:paddingHorizontal="22dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="4dp"
+    android:textColor="@color/glass_text_muted"
+    android:textSize="13sp"
+    android:textStyle="bold" />

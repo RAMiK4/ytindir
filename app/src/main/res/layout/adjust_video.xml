@@ -1,228 +1,128 @@
-<LinearLayout
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YTindir: the download card's options as chips, kept hidden: the card's round option buttons
+     (Cover, Subtitles, Cut, Crop, Audio, SponsorBlock and extra commands) click them, and a button is hidden with its chip -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/adjust"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:orientation="vertical"
-    android:paddingHorizontal="16dp"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+    android:orientation="vertical">
 
-    <TextView
+    <LinearLayout
+        android:id="@+id/adjust_with_buttons"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/adjust_video"
-            android:paddingTop="12dp"
-            android:paddingBottom="4dp"
-            android:textAppearance="@style/YTindir.SectionLabel" />
+        android:visibility="gone">
 
-    <!-- YTindir: two rows: thumbnail, audio and subtitles (with a badge when on), then cut, crop and
-         the file name template; the hidden chips show only when they apply -->
-    <HorizontalScrollView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:scrollbars="none">
-
-        <com.google.android.material.chip.ChipGroup
+        <com.google.android.material.chip.Chip
+            android:id="@+id/thumbnail"
+            style="@style/YTindir.Glass.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:chipSpacingVertical="0dp"
-            app:singleLine="true">
+            app:chipIcon="@drawable/ic_image"
+            android:text="@string/thumbnail" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/thumbnail"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="false"
-                app:chipIcon="@drawable/ic_image"
-                android:outlineProvider="none"
-                android:text="@string/thumbnail" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/adjust_audio"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/audio"
-                app:chipIconVisible="true"
-                app:chipIcon="@drawable/ic_music"
-                android:minWidth="30dp"
-                app:cornerRadius="10dp"
-                android:outlineProvider="none"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/remove_audio"
-                style="@style/Widget.Material3.Chip.Filter.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:minWidth="30dp"
-                android:text="@string/remove_audio"
-                android:visibility="gone"
-                app:cornerRadius="10dp"
-                android:outlineProvider="none"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/adjust_subtitles"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/subtitles"
-                app:chipIconVisible="true"
-                app:chipIcon="@drawable/ic_subtitles"
-                android:minWidth="30dp"
-                app:cornerRadius="10dp"
-                android:outlineProvider="none"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chapters"
-                android:visibility="gone"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="false"
-                app:chipIcon="@drawable/ic_chapters"
-                android:outlineProvider="none"
-                android:text="@string/chapters" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/recode_video"
-                android:visibility="gone"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="false"
-                app:chipIconVisible="true"
-                android:outlineProvider="none"
-                app:chipIcon="@drawable/baseline_video_metadata"
-                android:text="@string/recode_video" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/adjust_live_stream"
-                android:visibility="gone"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/live_stream"
-                app:chipIconVisible="true"
-                app:chipIcon="@drawable/baseline_live_tv_24"
-                android:minWidth="30dp"
-                app:cornerRadius="10dp"
-                android:outlineProvider="none"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-        </com.google.android.material.chip.ChipGroup>
-
-    </HorizontalScrollView>
-
-    <HorizontalScrollView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:scrollbars="none">
-
-        <com.google.android.material.chip.ChipGroup
+        <com.google.android.material.chip.Chip
+            android:id="@+id/adjust_subtitles"
+            style="@style/YTindir.Glass.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:chipSpacingVertical="0dp"
-            app:singleLine="true">
+            app:chipIcon="@drawable/ic_subtitles"
+            android:text="@string/subtitles" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/cut"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                app:chipIconVisible="true"
-                app:chipIcon="@drawable/ic_cut"
-                android:minWidth="30dp"
-                android:text="@string/cut"
-                app:cornerRadius="10dp"
-                android:outlineProvider="none"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+        <com.google.android.material.chip.Chip
+            android:id="@+id/cut"
+            style="@style/YTindir.Glass.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipIcon="@drawable/ic_cut"
+            android:text="@string/cut" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/crop"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                app:chipIconVisible="true"
-                app:chipIcon="@drawable/ic_crop"
-                android:minWidth="30dp"
-                android:text="@string/crop"
-                app:cornerRadius="10dp"
-                android:outlineProvider="none"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+        <com.google.android.material.chip.Chip
+            android:id="@+id/crop"
+            style="@style/YTindir.Glass.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipIcon="@drawable/ic_crop"
+            android:text="@string/crop" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/filename_template"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/file_name_template"
-                app:chipIconVisible="true"
-                app:chipIcon="@drawable/ic_edit"
-                android:minWidth="30dp"
-                app:cornerRadius="10dp"
-                android:outlineProvider="none"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+    </LinearLayout>
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/sponsorblock_filters"
-                android:visibility="gone"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/sponsorblock"
-                app:chipIconVisible="true"
-                app:chipIcon="@drawable/ic_money"
-                android:minWidth="30dp"
-                app:cornerRadius="10dp"
-                android:outlineProvider="none"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/adjust_more_chips"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:chipSpacingHorizontal="8dp"
+        app:chipSpacingVertical="8dp">
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/extra_commands"
-                style="@style/Widget.Material3.Chip.Assist.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/use_extra_commands"
-                app:chipIconVisible="true"
-                app:chipIcon="@drawable/ic_terminal"
-                android:minWidth="30dp"
-                app:cornerRadius="10dp"
-                android:outlineProvider="none"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+        <com.google.android.material.chip.Chip
+            android:id="@+id/adjust_audio"
+            style="@style/YTindir.Glass.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipIcon="@drawable/ic_music"
+            android:text="@string/audio" />
 
-        </com.google.android.material.chip.ChipGroup>
+        <com.google.android.material.chip.Chip
+            android:id="@+id/remove_audio"
+            style="@style/YTindir.Glass.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="@string/remove_audio" />
 
-    </HorizontalScrollView>
+        <com.google.android.material.chip.Chip
+            android:id="@+id/filename_template"
+            style="@style/YTindir.Glass.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipIcon="@drawable/ic_edit"
+            android:text="@string/file_name_template" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/sponsorblock_filters"
+            style="@style/YTindir.Glass.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:chipIcon="@drawable/ic_money"
+            android:text="@string/sponsorblock" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chapters"
+            style="@style/YTindir.Glass.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:chipIcon="@drawable/ic_chapters"
+            android:text="@string/chapters" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/recode_video"
+            style="@style/YTindir.Glass.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:chipIcon="@drawable/baseline_video_metadata"
+            android:text="@string/recode_video" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/adjust_live_stream"
+            style="@style/YTindir.Glass.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:chipIcon="@drawable/baseline_live_tv_24"
+            android:text="@string/live_stream" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/extra_commands"
+            style="@style/YTindir.Glass.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipIcon="@drawable/ic_terminal"
+            android:text="@string/use_extra_commands" />
+
+    </com.google.android.material.chip.ChipGroup>
 
 </LinearLayout>

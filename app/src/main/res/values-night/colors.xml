@@ -5,5 +5,25 @@
     <color name="update_status_ok_container">#1E4D2B</color>
     <color name="update_status_on_ok_container">#B4F1C3</color>
     <!-- YTindir: the lines above and below a choice list that scrolls -->
-    <color name="ytindir_dialog_divider">#FF333333</color>
+    <color name="ytindir_dialog_divider">#FF0F0F0F</color>
+
+    <!-- YTindir: the download card, dark glass -->
+    <color name="glass_sheet_bg">#0F0F0F</color>
+    <color name="glass_fill">#14FFFFFF</color>
+    <color name="glass_stroke">#1AFFFFFF</color>
+    <color name="glass_text">#FFFFFF</color>
+    <color name="glass_text_muted">#B3FFFFFF</color>
+    <color name="glass_text_faint">#99FFFFFF</color>
+    <color name="glass_selected_bg">#FFFFFF</color>
+    <color name="glass_selected_text">#0F0F0F</color>
+    <color name="glass_sub_text">#B8FFFFFF</color>
+    <color name="glass_sub_text_selected">#333333</color>
+    <color name="glass_handle">#59FFFFFF</color>
+    <color name="glass_scrim_top">#330F0F0F</color>
+    <color name="glass_scrim_mid">#730F0F0F</color>
+    <color name="glass_popup_bg">#1F1F1F</color>
+    <color name="glass_search_fill">#1A1A1A</color>
+    <!-- YTindir: a card raised off the background: the 12% grey on #0F0F0F -->
+    <color name="ytindir_card_raised">#1F1F1F</color>
+    <color name="glass_ripple">#24FFFFFF</color>
 </resources>

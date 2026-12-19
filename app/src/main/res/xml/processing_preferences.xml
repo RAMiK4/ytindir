@@ -189,7 +189,7 @@
 
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preferece_material_switch"
-            app:defaultValue="false"
+            app:defaultValue="true"
             app:icon="@drawable/ic_image"
             app:key="video_embed_thumbnail"
             app:summary="@string/embed_thumb_summary"

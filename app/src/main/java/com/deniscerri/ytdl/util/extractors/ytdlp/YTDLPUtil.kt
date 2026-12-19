@@ -35,6 +35,7 @@ import com.deniscerri.ytdl.util.Extensions.readJsonValue
 import com.deniscerri.ytdl.util.Extensions.toStringDuration
 import com.deniscerri.ytdl.util.FileNameCleaner
 import com.deniscerri.ytdl.util.FileUtil
+import com.deniscerri.ytdl.util.XheAacConverter
 import com.deniscerri.ytdl.util.FormatUtil
 import com.deniscerri.ytdl.util.QuickFormats
 import com.deniscerri.ytdl.util.SiteImages
@@ -146,45 +147,85 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
     }
 
     /**
-     * YTindir: Instagram's website gives a lower bitrate HE-AAC audio; its app API (as the app reads
-     * posts, which needs a logged-in account in the cookies) has the higher quality xHE-AAC, but its
-     * best video streams are AV1, HEVC or HDR VP9. So the video stays the website's and only the app's
-     * audio is downloaded on its own after it (then converted to AAC-LC, see XheAacConverter).
+     * YTindir: Instagram's website gives a lower bitrate HE-AAC audio (about 64 kbps); its app API (as
+     * the app reads posts, which needs a logged-in account in the cookies) has better audio (xHE-AAC,
+     * or the AAC of its single-file videos), but its best video streams are AV1, HEVC or HDR VP9. So
+     * the video stays the website's and only the app's audio is downloaded after it and put in its place
+     * (see downloadInstagramAppAudio and XheAacConverter).
      */
-    fun canUseInstagramAppAudio(url: String): Boolean {
-        if (SocialMediaUtil.siteOf(url) != SocialMediaUtil.Site.INSTAGRAM) return false
-        if (!useCookiesFor(url)) return false
-        if (!sharedPreferences.getBoolean("instagram_app_api", true)) return false
-        var session = false
-        FileUtil.getCookieFile(context) { session = SocialMediaUtil.hasInstagramSession(File(it)) }
-        return session
-    }
+    fun canUseInstagramAppAudio(url: String): Boolean = canUseInstagramAppAudio(context, url)
 
-    /** Downloads the post's audio through Instagram's app API into [dir]; null when it fails. */
-    suspend fun downloadInstagramAppAudio(url: String, dir: File, processId: String): File? {
+    /** The app's audio for a post: the file (null when nothing came) and what was tried, for the log */
+    class InstagramAppAudio(val file: File?, val note: String)
+
+    /**
+     * Downloads the post's best audio through Instagram's app API into [dir]. The app's DASH audio
+     * comes first; when it isn't xHE-AAC and is under [GOOD_APP_AUDIO_KBPS] (often the same ~64 kbps
+     * HE-AAC as the website's), the app's own single-file video (what the app and Piko save, its AAC
+     * at about 120-150 kbps) is downloaded too when [allowVideo], and the better of the two is kept.
+     */
+    suspend fun downloadInstagramAppAudio(url: String, dir: File, processId: String, allowVideo: Boolean = true): InstagramAppAudio {
         dir.deleteRecursively()
         dir.mkdirs()
+        val notes = mutableListOf<String>()
+        fun describe(info: XheAacConverter.AacInfo?) = info?.let { "${it.label} ${it.kbps}k" } ?: "no AAC"
+
+        lastAppApiAnswer = null
+        val dash = downloadFromInstagramApp(url, dir, "ba[vcodec=none]", "app_audio")
+        val dashInfo = dash.getOrNull()?.let { XheAacConverter.inspectAac(it) }
+        lastAppApiAnswer?.let { notes.add("app API answered as $it") }
+        notes.add("DASH: " + (dash.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(600)})" } ?: describe(dashInfo)))
+        // the app API refused the post: asking it again for the video would only add requests
+        val refused = dash.exceptionOrNull()?.message?.contains("app API gave no post") == true
+        if (dashInfo != null && (dashInfo.isXhe || dashInfo.kbps >= GOOD_APP_AUDIO_KBPS) || !allowVideo) {
+            return InstagramAppAudio(dash.getOrNull()?.takeIf { dashInfo != null }, notes.joinToString("; "))
+        }
+
+        // the app's progressive (single file) videos, not its DASH ones
+        val single = if (refused) Result.failure(IllegalStateException("skipped, the app API refused the post"))
+            else downloadFromInstagramApp(url, dir, "b[format_id!*=dash][vcodec!=none]/b[format_id!*=dash]", "app_video")
+        val singleInfo = single.getOrNull()?.let { XheAacConverter.inspectAac(it) }
+        notes.add("video: " + (single.exceptionOrNull()?.let { "failed (${it.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.take(600)})" } ?: describe(singleInfo)))
+        // (the website's single-file video has the same audio as its DASH: not tried)
+        val candidates = listOf(
+            dash.getOrNull()?.let { f -> dashInfo?.let { f to it } },
+            single.getOrNull()?.let { f -> singleInfo?.let { f to it } }
+        )
+        val best = candidates.filterNotNull().maxByOrNull { it.second.kbps }?.first
+        return InstagramAppAudio(best, notes.joinToString("; "))
+    }
+
+    private suspend fun downloadFromInstagramApp(url: String, dir: File, format: String, name: String, app: Boolean = true): Result<File> = runCatching {
         val request = YTDLRequest(url)
         FileUtil.getCookieFile(context) { request.addOption("--cookies", it) }
         // our Instagram story plugin too (stories get the app's audio the same way)
         request.addOption("--plugin-dirs", FileUtil.getBundledYTDLPPluginsPath(context))
-        request.addOption("--extractor-args", INSTAGRAM_APP_API_ARGS)
-        // the app API answers anything but its own app with "HTTP Error 400"
-        request.addOption("--add-headers", "User-Agent:$INSTAGRAM_IOS_USER_AGENT")
+        if (app) {
+            request.addOption("--extractor-args", INSTAGRAM_APP_API_ARGS)
+            // the app API answers anything but its own app with "HTTP Error 400"
+            request.addOption("--add-headers", "User-Agent:$INSTAGRAM_IOS_USER_AGENT")
+        } else {
+            // the website as the browser the login was made in
+            request.addOption("--user-agent", SocialMediaUtil.instagramUserAgent(context))
+        }
         request.addOption("--no-playlist")
         request.addOption("--no-mtime")
-        request.addOption("-f", "ba[vcodec=none]/ba")
+        request.addOption("-f", format)
         request.addOption("-P", dir.absolutePath)
-        request.addOption("-o", "app_audio.%(ext)s")
+        request.addOption("-o", "$name.%(ext)s")
         val proxy = sharedPreferences.getString("proxy", "")
         if (!proxy.isNullOrBlank()) request.addOption("--proxy", proxy)
-        return runCatching {
-            RuntimeManager.getInstance().runKillable { id ->
-                RuntimeManager.getInstance().execute(request, id)
-            }
-            dir.listFiles()?.firstOrNull { it.isFile && it.name.startsWith("app_audio.") && !it.name.endsWith(".part") }
-        }.getOrNull()
+        val response = RuntimeManager.getInstance().runKillable { id ->
+            RuntimeManager.getInstance().execute(request, id)
+        }
+        // which way the app API answered (see the post plugin), for the download log
+        lastAppApiAnswer = (response.out + "\n" + response.err).lineSequence()
+            .firstOrNull { it.contains("YTindir app API: answered as") }?.substringAfter("answered as ")?.trim()
+        dir.listFiles()?.firstOrNull { it.isFile && it.name.startsWith("$name.") && !it.name.endsWith(".part") }
+            ?: error("no file")
     }
+
+    private var lastAppApiAnswer: String? = null
 
     /**
      * YTindir: for an Instagram link with an Instagram login in the cookies, the browser the login
@@ -201,13 +242,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
      * YTindir: whether yt-dlp gets the cookies for [url]: not for Instagram posts while the saved
      * Instagram session is known to be logged out (see SocialMediaUtil.isInstagramSessionStale).
      */
-    fun useCookiesFor(url: String?): Boolean {
-        if (!sharedPreferences.getBoolean("use_cookies", false)) return false
-        if (SocialMediaUtil.siteOf(url) != SocialMediaUtil.Site.INSTAGRAM) return true
-        var stale = false
-        FileUtil.getCookieFile(context) { stale = SocialMediaUtil.isInstagramSessionStale(sharedPreferences, File(it)) }
-        return !stale
-    }
+    fun useCookiesFor(url: String?): Boolean = useCookiesFor(context, url)
 
     /**
      * YTindir: an Instagram post that failed with the cookies gets one more try as a logged-out
@@ -1428,6 +1463,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
             val useArtistTags = if (downloadItem.url.isYoutubeURL()) "artists,artist,creators," else ""
             metadataCommands.addOption("--parse-metadata", """%(${useArtistTags}uploader,channel,creator|)l:^(?P<uploader>.*?)(?:(?= - Topic)|$)""")
+            // YouTube can list the same artist more than once, drop repeats from the joined list (quick downloads have no fetched author to fix it)
+            metadataCommands.addOption("--replace-in-metadata", "artist,uploader", """(?:^|(?<=, ))([^,]+), (?=(?:.*, )?\1(?:,|$))""", "")
 
             if (downloadItem.author.isNotBlank()){
                 metadataCommands.addOption("--replace-in-metadata", "uploader", """^.*$""", downloadItem.author.replace("""\""", """\\"""))
@@ -1604,6 +1641,11 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
                 if (abrSort.isNotBlank()){
                     formatSorting.add(0, "abr:${abrSort}")
+                }
+
+                // our sort fields outrank yt-dlp's default lang field, so a smaller or matching auto-dub would beat the original track
+                if (preferredLanguage.isBlank()) {
+                    formatSorting.add(0, "lang")
                 }
 
                 if (downloadItem.downloadSections.isNotBlank()) {
@@ -2017,9 +2059,10 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     formatSorting.add("+abr")
                 }
 
-//                if (preferredLanguage.isNotBlank()) {
-//                    formatSorting.add("lang:${preferredLanguage}")
-//                }
+                // our sort fields outrank yt-dlp's default lang field, so a smaller or matching auto-dub would beat the original track
+                if (preferredAudioLanguage.isBlank()) {
+                    formatSorting.add(0, "lang")
+                }
 
                 if (downloadItem.downloadSections.isNotBlank()) {
                     formatSorting.add(0, "proto:https")
@@ -2178,7 +2221,29 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         const val DEFAULT_RETRIES = "30"
         const val DEFAULT_DOWNLOAD_SOCKET_TIMEOUT = "60"
         const val INSTAGRAM_APP_API_ARGS = "instagram:app_id=ios"
+        /** app audio at or above this (or xHE-AAC) is taken without looking at the app's single-file video */
+        const val GOOD_APP_AUDIO_KBPS = 110
         const val INSTAGRAM_IOS_USER_AGENT = "Instagram 361.0.0.35.82 (iPhone14,5; iOS 17_6; en_US; en; " +
             "scale=3.00; 1170x2532; 674117118) AppleWebKit/420+"
+
+        /** see the instance's useCookiesFor */
+        fun useCookiesFor(context: Context, url: String?): Boolean {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            if (!prefs.getBoolean("use_cookies", false)) return false
+            if (SocialMediaUtil.siteOf(url) != SocialMediaUtil.Site.INSTAGRAM) return true
+            var stale = false
+            FileUtil.getCookieFile(context) { stale = SocialMediaUtil.isInstagramSessionStale(prefs, File(it)) }
+            return !stale
+        }
+
+        /** see the instance's canUseInstagramAppAudio; also for the download card's labels */
+        fun canUseInstagramAppAudio(context: Context, url: String): Boolean {
+            if (SocialMediaUtil.siteOf(url) != SocialMediaUtil.Site.INSTAGRAM) return false
+            if (!useCookiesFor(context, url)) return false
+            if (!PreferenceManager.getDefaultSharedPreferences(context).getBoolean("instagram_app_api", true)) return false
+            var session = false
+            FileUtil.getCookieFile(context) { session = SocialMediaUtil.hasInstagramSession(File(it)) }
+            return session
+        }
     }
 }

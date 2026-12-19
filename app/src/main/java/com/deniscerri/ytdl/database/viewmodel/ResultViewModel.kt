@@ -564,8 +564,8 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         return repository.getSearchSuggestions(searchQuery)
     }
 
-    suspend fun getStreamingUrlAndChapters(url: String) : Pair<List<String>, List<ChapterItem>?> {
-        return repository.getStreamingUrlAndChapters(url)
+    suspend fun getStreamingUrlAndChapters(url: String, skipNewPipe: Boolean = false) : Pair<List<String>, List<ChapterItem>?> {
+        return repository.getStreamingUrlAndChapters(url, skipNewPipe)
     }
 
     fun getItemIDsNotPresentIn(not: List<Long>) : List<Long> {

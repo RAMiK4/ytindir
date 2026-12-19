@@ -25,8 +25,6 @@
         <item>webm</item>
         <item>mkv</item>
         <item>mov</item>
-        <item>avi</item>
-        <item>flv</item>
         <item>gif</item>
     </string-array>
 
@@ -36,8 +34,6 @@
         <item>webm</item>
         <item>mkv</item>
         <item>mov</item>
-        <item>avi</item>
-        <item>flv</item>
         <item>gif</item>
     </string-array>
 
@@ -1633,10 +1629,14 @@
 
     <!-- YTindir: only our own tone and Material You -->
     <array name="ytindr_accents">
-        <item>@string/ytindr_tone</item>
+        <item>@string/accent_modern</item>
+        <item>@string/accent_modern_red</item>
+        <item>@string/accent_classic</item>
         <item>@string/material_you</item>
     </array>
     <array name="ytindr_accents_values">
+        <item>modern</item>
+        <item>modern_red</item>
         <item>ytindr</item>
         <item>Default</item>
     </array>

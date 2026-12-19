@@ -168,6 +168,12 @@ class DownloadWorker(
                 }
             }
 
+            // a priority item cancelled or removed before it started would stay first forever and block every other
+            // download. Priority items sort first in the LIMIT 10 query, so one missing from a short or mixed result is no longer queued
+            if (items.size < 10 || items.any { it.id !in priorityItemIDs }) {
+                priorityItemIDs.retainAll { id -> items.any { it.id == id } }
+            }
+
             if (priorityItemIDs.isEmpty() && !continueAfterPriorityIds) {
                 WorkManager.Companion.getInstance(context).cancelWorkById(this@DownloadWorker.id)
                 return@collectLatest
@@ -307,6 +313,9 @@ class DownloadWorker(
                                 (tiktokSource?.let { "${it.note}\n" } ?: "") +
                                 "Command:\n$commandString \n\n"
                         val logString = StringBuilder(initialLogDetails)
+                        // YTindir: what the app did after yt-dlp (H.264, Instagram app audio...), which the
+                        // saved log keeps under yt-dlp's output when it is written again at the end
+                        val postNotes = StringBuilder()
                         val logItem = LogItem(
                             0,
                             downloadItem.title.ifBlank { downloadItem.playlistTitle.ifEmpty { downloadItem.url } },
@@ -432,11 +441,17 @@ class DownloadWorker(
                                             WorkerEventBus.post(WorkerProgress(p, text, downloadItem.id, downloadItem.logID))
                                         } ?: return@forEach
                                         logString.append("${result.note}\n")
+                                        postNotes.append("${result.note}\n")
                                         if (logDownloads) runCatching { logRepo.update(result.note, logItem.id) }
                                     }
                                 }
 
-                                // YTindir: Instagram audio downloads (mp3) made from the app's higher quality audio
+                                // YTindir: the app's single-file video is fetched for its audio only up to 20 minutes
+                                // (an unknown length, "-1" as Instagram's often is, doesn't stop it)
+                                val allowAppVideo = downloadItem.duration.split(":").mapNotNull { p -> p.trim().toIntOrNull() }
+                                    .fold(0) { total, part -> total * 60 + part }.let { seconds -> seconds <= 20 * 60 }
+
+                                // YTindir: Instagram audio downloads (mp3, m4a...) made from the app's higher quality audio
                                 if (downloadItem.type == DownloadType.audio &&
                                     downloadItem.downloadSections.isBlank() &&
                                     sharedPreferences.getBoolean("instagram_app_api", true) &&
@@ -446,21 +461,22 @@ class DownloadWorker(
                                     } else {
                                         tempFileDir.walkTopDown().filter { f -> f.isFile }.toList()
                                     }
-                                    val mp3 = mediaFiles.filter { f -> f.extension.equals("mp3", ignoreCase = true) }
-                                    if (mp3.size == 1) {
+                                    val audioFiles = mediaFiles.filter { f -> f.extension.lowercase() in XheAacConverter.audioDownloadExtensions }
+                                    if (audioFiles.size == 1) {
                                         WorkerEventBus.post(WorkerProgress(100, "Getting Instagram's app audio", downloadItem.id, downloadItem.logID))
                                         val bitrate = downloadItem.audioPreferences.bitrate.takeIf { b -> b.matches(Regex("""\d{2,3}k""")) }
                                             ?: sharedPreferences.getString("audio_bitrate", "")!!.takeIf { b -> b.matches(Regex("""\d{2,3}k""")) }
                                             ?: "192k"
                                         val audioDir = File(cacheDir, "app_audio_${downloadItem.id}")
                                         val note = runCatching {
-                                            val audio = ytdlpUtil.downloadInstagramAppAudio(downloadItem.url, audioDir, "${downloadItem.id}_app_audio")
-                                            if (audio == null) "Audio: Instagram app audio not available, website audio kept"
-                                            else withContext(Dispatchers.IO) { XheAacConverter.replaceMp3Audio(mp3.first(), audio, bitrate) }?.note
-                                                ?: "Audio: Instagram app audio isn't xHE-AAC, website audio kept"
+                                            val app = ytdlpUtil.downloadInstagramAppAudio(downloadItem.url, audioDir, "${downloadItem.id}_app_audio", allowAppVideo)
+                                            val result = app.file?.let { audio -> withContext(Dispatchers.IO) { XheAacConverter.replaceDownloadedAudio(audioFiles.first(), audio, bitrate) }?.note }
+                                                ?: "Audio: Instagram app audio not available, website audio kept"
+                                            "$result [app: ${app.note}]"
                                         }.getOrElse { e -> "Audio: Instagram app audio failed (${e.message}), website audio kept" }
                                         audioDir.deleteRecursively()
                                         logString.append("$note\n")
+                                        postNotes.append("$note\n")
                                         if (logDownloads) runCatching { logRepo.update(note, logItem.id) }
                                     }
                                 }
@@ -478,13 +494,14 @@ class DownloadWorker(
                                         WorkerEventBus.post(WorkerProgress(100, "Getting Instagram's app audio", downloadItem.id, downloadItem.logID))
                                         val audioDir = File(cacheDir, "app_audio_${downloadItem.id}")
                                         val note = runCatching {
-                                            val audio = ytdlpUtil.downloadInstagramAppAudio(downloadItem.url, audioDir, "${downloadItem.id}_app_audio")
-                                            if (audio == null) "Audio: Instagram app audio not available, website audio kept"
-                                            else withContext(Dispatchers.IO) { XheAacConverter.replaceAudio(video.first(), audio) }?.note
-                                                ?: "Audio: Instagram app audio isn't xHE-AAC, website audio kept"
+                                            val app = ytdlpUtil.downloadInstagramAppAudio(downloadItem.url, audioDir, "${downloadItem.id}_app_audio", allowAppVideo)
+                                            val result = app.file?.let { audio -> withContext(Dispatchers.IO) { XheAacConverter.replaceAudio(video.first(), audio) }?.note }
+                                                ?: "Audio: Instagram app audio not available, website audio kept"
+                                            "$result [app: ${app.note}]"
                                         }.getOrElse { e -> "Audio: Instagram app audio failed (${e.message}), website audio kept" }
                                         audioDir.deleteRecursively()
                                         logString.append("$note\n")
+                                        postNotes.append("$note\n")
                                         if (logDownloads) runCatching { logRepo.update(note, logItem.id) }
                                     }
                                     mediaFiles.forEach { f ->
@@ -493,6 +510,7 @@ class DownloadWorker(
                                         }.getOrNull() ?: return@forEach
                                         WorkerEventBus.post(WorkerProgress(100, result.note, downloadItem.id, downloadItem.logID))
                                         logString.append("${result.note}\n")
+                                        postNotes.append("${result.note}\n")
                                         if (logDownloads) runCatching { logRepo.update(result.note, logItem.id) }
                                     }
                                 }
@@ -552,6 +570,7 @@ class DownloadWorker(
                                 }
 
                                 //move files manually if external provider
+                                var moveError: Exception? = null
                                 try {
                                     val otherPaths = withContext(Dispatchers.IO) {
                                         FileUtil.moveFile(
@@ -593,6 +612,7 @@ class DownloadWorker(
 
                                 } catch (e: Exception) {
                                     e.printStackTrace()
+                                    moveError = e
                                     if (e.message?.isNotBlank() == true) {
                                         handler.postDelayed({
                                             Toast.makeText(
@@ -621,6 +641,40 @@ class DownloadWorker(
                                     }
                                 }.distinct().toMutableList()
                                 finalPaths.sortBy { p -> File(p).lastModified() }
+
+                                // media still in the cache with nothing at the destination means the move failed (missing
+                                // folder, lost permission): keep it as errored instead of a finished download with no file
+                                val moveFailed = finalPaths.isEmpty() && tempFileDir.walk().any { f ->
+                                    f.isFile && f.length() > 0 &&
+                                        !f.name.matches("(^config.*.\\.txt\$)|(rList)|(.*.part-Frag.*)|(.*.live_chat)|(.*.ytdl)|(.*.part)".toRegex()) &&
+                                        nonMediaExtensions.none { ext -> f.name.endsWith(ext) }
+                                }
+                                if (moveFailed) {
+                                    val message = "Could not move the downloaded file to ${FileUtil.formatPath(downloadLocation)}. It was kept in the app cache.\n${moveError?.message ?: ""}".trim()
+                                    Log.e(TAG, message, moveError)
+                                    if (logDownloads) {
+                                        logRepo.update(message, logItem.id)
+                                    } else {
+                                        logString.append("$message\n")
+                                        logItem.content = logString.toString()
+                                        downloadItem.logID = logRepo.insert(logItem)
+                                    }
+                                    FileUtil.deleteConfigFiles(request)
+                                    downloadItem.status = DownloadRepository.Status.Error.toString()
+                                    dao.update(downloadItem)
+                                    withContext(Dispatchers.Main) {
+                                        notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
+                                    }
+                                    notificationUtil.createDownloadErrored(
+                                        downloadItem.id,
+                                        downloadItem.title.ifEmpty { downloadItem.url },
+                                        message,
+                                        downloadItem.logID,
+                                        resources
+                                    )
+                                    WorkerEventBus.post(WorkerProgress(100, message, downloadItem.id, downloadItem.logID))
+                                    return@runBlocking
+                                }
 
                                 FileUtil.scanMedia(finalPaths, context)
 
@@ -708,7 +762,7 @@ class DownloadWorker(
                                 dao.delete(downloadItem.id)
 
                                 if (logDownloads) {
-                                    logRepo.update(initialLogDetails + it.out, logItem.id, true)
+                                    logRepo.update(initialLogDetails + it.out + (if (postNotes.isNotEmpty()) "\n$postNotes" else ""), logItem.id, true)
                                 }
                             }
 

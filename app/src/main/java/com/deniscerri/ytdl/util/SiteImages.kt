@@ -472,6 +472,8 @@ object SiteImages {
             try {
                 val wv = WebView(context.applicationContext)
                 view = wv
+                // YTindir: starting a WebView puts the app back on the phone's light/dark mode
+                com.deniscerri.ytdl.util.ThemeUtil.restoreNightModeSoon()
                 wv.settings.javaScriptEnabled = true
                 wv.settings.domStorageEnabled = true
                 wv.settings.blockNetworkImage = true
@@ -481,6 +483,7 @@ object SiteImages {
                 CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
                 wv.webViewClient = object : WebViewClient() {
                     override fun onPageFinished(v: WebView, u: String) {
+                        com.deniscerri.ytdl.util.ThemeUtil.restoreNightModeEverywhere()
                         // (again after each redirect: the last page counts)
                         handler.removeCallbacks(grab)
                         handler.postDelayed(grab, settleMs)

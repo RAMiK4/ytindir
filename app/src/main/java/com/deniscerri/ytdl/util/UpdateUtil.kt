@@ -202,10 +202,11 @@ class UpdateUtil(var context: Context) {
     suspend fun downloadReleaseApk(release: GithubRelease, onProgress: (Long) -> Unit) : Result<File> {
         return withContext(Dispatchers.IO) {
             try {
-                // YTindir releases carry an arm64 APK and a universal one (every other device)
+                // YTindir releases carry an arm64 APK and a universal one (every other device): the arm64 one
+                // is "YTindir-v3.0.0.apk" from 3.0.0 on ("YTindir-v2.20.0_arm64.apk" before)
                 val apks = release.assets.filter { it.name.endsWith(".apk") }
                 val isArm64 = android.os.Build.SUPPORTED_ABIS.contains("arm64-v8a")
-                val releaseVersion = (if (isArm64) apks.firstOrNull { it.name.contains("arm64") } else null)
+                val releaseVersion = (if (isArm64) apks.firstOrNull { it.name.contains("arm64") || !it.name.contains("universal") } else null)
                     ?: apks.firstOrNull { it.name.contains("universal") }
                     ?: apks.first()
                 File(FileUtil.getDefaultApksPath()).mkdirs()

@@ -743,7 +743,7 @@
     <string name="format_group_original">%1$s • Original audio</string>
     <string name="format_group_dubbed">%1$s • Dubbed audio (%2$d)</string>
     <string name="youtube_quick_format_list">YouTube quick download menu</string>
-    <string name="youtube_quick_format_list_summary">Tapping the quality on the download card opens a short list like YouTube\'s download menu. Off: the list of all formats opens</string>
+    <string name="youtube_quick_format_list_summary">A YouTube link opens first on a short list like YouTube\'s download menu; All options shows the download card. Off: the download card opens directly</string>
     <string name="quick_pick_opens_card">Choice opens the download card</string>
     <string name="quick_pick_opens_card_summary">Tapping a quality or format in the quick list goes back to the download card to change more. Off: it is marked, and Download in the list starts the download</string>
     <string name="quick_hint_best_quality">Best quality</string>
@@ -751,6 +751,7 @@
     <string name="quick_hint_recommended">Recommended</string>
     <string name="quick_hint_smaller_file">Smaller file</string>
     <string name="quick_source_audio">Source audio</string>
+    <string name="quick_instagram_app_audio">High quality audio</string>
     <string name="quick_original_size">Original size</string>
     <string name="quick_thumbnail_saved">Thumbnail saved</string>
     <string name="powered_by">Powered by</string>
@@ -777,8 +778,14 @@
     <string name="name_sample_title">Video title</string>
     <string name="discard_card_title">Close the download card?</string>
     <string name="discard_card_message">The cuts and crop you set here will be lost.</string>
+    <string name="discard_card_message_nothing">Nothing has been downloaded yet.</string>
     <string name="discard_card_close">Close</string>
     <string name="discard_card_keep">Keep editing</string>
+    <string name="discard_cut_title">Leave without cutting?</string>
+    <string name="discard_cut_message">The start and end you chose haven\'t been cut yet. Tap Cut to keep them.</string>
+    <string name="clear_search">Clear</string>
+    <string name="download_card_show_cover">Cover in the download card</string>
+    <string name="download_card_show_cover_summary">Show the video\'s cover in the download card. When off, the card opens with only the title and its options</string>
     <string name="audio_from_video_quality">Audio downloads from video-only sites</string>
     <string name="audio_from_video_quality_summary">On sites with no separate audio (like Rutube), audio is taken from a video. A small video means a much smaller download</string>
     <string name="audio_from_video_smallest">From the smallest video (144p/240p)</string>
@@ -805,4 +812,24 @@
     <string name="reset_to_defaults">Restore default settings</string>
     <string name="reset_to_defaults_summary">Every setting goes back to how a new install starts</string>
     <string name="reset_to_defaults_confirm">All settings will go back to their defaults. Folders, your own name templates and yt-dlp sources are kept. Continue?</string>
+    <!-- YTindir: the download card (glass) -->
+    <string name="download_card_subtitles">Subtitles</string>
+    <string name="download_card_cover">Cover</string>
+    <string name="download_card_lyrics">Lyrics</string>
+    <string name="download_card_audio_codec">%1$s audio</string>
+    <string name="download_card_no_audio">No audio</string>
+    <string name="download_card_title_author">Title and author</string>
+    <string name="download_card_best">Best</string>
+    <string name="download_card_recode">Re-encode</string>
+    <string name="download_card_live">Live</string>
+    <string name="download_card_sponsor">Sponsor</string>
+    <string name="download_card_commands">Commands</string>
+    <string name="download_card_incognito">Incognito</string>
+    <string name="download_card_videos">Videos</string>
+    <string name="accent_modern">Modern</string>
+    <string name="accent_modern_red">Modern Red</string>
+    <string name="accent_classic">Classic</string>
+    <string name="download_card_container_locked">Crop and compatibility mode keep the file type</string>
+    <string name="download_card_no_space">Not enough space · %1$s free</string>
+    <string name="player_unavailable">This video can\'t be played here</string>
 </resources>
