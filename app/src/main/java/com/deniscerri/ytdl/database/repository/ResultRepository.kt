@@ -92,8 +92,9 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         return GoogleApiUtil.getSearchSuggestions(searchQuery)
     }
 
-    suspend fun getStreamingUrlAndChapters(url: String) : Pair<List<String>, List<ChapterItem>?> {
-        if (url.isYoutubeURL()) {
+    suspend fun getStreamingUrlAndChapters(url: String, skipNewPipe: Boolean = false) : Pair<List<String>, List<ChapterItem>?> {
+        // YTindir: skipNewPipe: a second try with yt-dlp after NewPipe's stream wouldn't play
+        if (url.isYoutubeURL() && !skipNewPipe) {
             val newPipeTrial = runCatching { newPipeUtil.getStreamingUrlAndChapters(url) }.getOrNull()
             newPipeTrial?.getOrNull()?.let { return it }
         }

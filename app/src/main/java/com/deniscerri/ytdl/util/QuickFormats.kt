@@ -42,7 +42,9 @@ object QuickFormats {
     private val NOTE_HEIGHT = Regex("(\\d{3,4})p")
     private val QUALITY_LABEL = Regex("^(\\d{3,4})p(\\d+)?\\b", RegexOption.IGNORE_CASE)
 
-    fun videoFormats(container: String): List<Format> = VIDEO_HEIGHTS.map { videoFormat(it, container) }
+    /** [lowest]: the download card's capsules go down to 240p, the quick list to 360p */
+    fun videoFormats(container: String, lowest: Int = 360): List<Format> =
+        (VIDEO_HEIGHTS + 240).filter { it >= lowest }.map { videoFormat(it, container) }
 
     /** [codec]: [CODEC_H264] or [CODEC_AV1_VP9], null for the usual one of the height */
     fun videoFormat(height: Int, container: String, codec: String? = null) = Format(
@@ -179,13 +181,13 @@ object QuickFormats {
      * One real format per quality, like the quick list: 1080p and below in H.264 (another codec only
      * when the link has no H.264 there), 2K and above in AV1, else VP9; SDR, highest frame rate first.
      */
-    fun realVideoChoices(formats: List<Format>): List<Format> {
+    fun realVideoChoices(formats: List<Format>, lowest: Int = 360): List<Format> {
         val videos = formats.filter { it.isVideo() && !it.format_id.contains("ytdlnisgeneric") }
         val byQuality = videos.groupBy { f -> heightOf(f)?.let { qualityOf(it) } }
-        // down to 360p (480p and 360p for a limited data plan); the qualities below it only for links
-        // without 360p either (as in the "All formats" list), so a low quality video still gets its choices
+        // down to [lowest] (360p in the quick list, 240p on the download card); the qualities below it only for
+        // links without one that high (as in the "All formats" list), so a low quality video still gets its choices
         val heights = when {
-            byQuality.keys.any { it != null && it >= 360 } -> REAL_HEIGHTS.filter { it >= 360 }
+            byQuality.keys.any { it != null && it >= lowest } -> REAL_HEIGHTS.filter { it >= lowest }
             else -> REAL_HEIGHTS
         }
         return heights.mapNotNull { height -> bestOfQuality(height, byQuality[height].orEmpty()) }
@@ -202,6 +204,10 @@ object QuickFormats {
         return candidates.sortedWith(
             compareBy<Format> { codecRank(it) }
                 .thenBy { if (it.isHdr()) 1 else 0 }
+                // a plain stream before HLS (its size is only a guess from the bitrate, sound included:
+                // a 4 hour 720p showed bigger than the 1080p) and before one with sound in it
+                .thenBy { if (isHls(it)) 1 else 0 }
+                .thenBy { if (it.acodec.isBlank() || it.acodec == "none") 0 else 1 }
                 .thenByDescending { it.fpsValue() }
                 .thenBy { if (it.filesize > 0) 0 else 1 }
                 .thenByDescending { it.tbrValue() }
@@ -224,6 +230,16 @@ object QuickFormats {
             bestOfQuality(height ?: 0, videoOnly.ifEmpty { group })
         }.toSet()
         return formats.filter { it !in videos || it in keep }
+    }
+
+    /**
+     * The videos the "All formats" list can't say anything about (no codec, size or bitrate, like
+     * Instagram's "1", "2", "3") left out when the link has videos it knows.
+     */
+    fun withoutUnknownVideos(formats: List<Format>): List<Format> {
+        val unknown: (Format) -> Boolean = { f -> !f.isAudio() && heightOf(f) == null && f.tbrValue() <= 0f && f.filesize <= 0L }
+        if (formats.none { !it.isAudio() && !unknown(it) }) return formats
+        return formats.filterNot(unknown)
     }
 
     /** an AAC (M4A) audio stream */
@@ -266,16 +282,32 @@ object QuickFormats {
     private val MEDIUM_NOTE = Regex("[,\\s]*\\bmedium\\b", RegexOption.IGNORE_CASE)
 
     /**
-     * The "All formats" list without the poor ones: low quality audio and videos below 360p,
-     * as long as the link has better ones (a link with nothing else keeps them).
+     * The "All formats" list without the poor ones: low quality audio, videos below 240p, and the sound
+     * streams that only YouTube's HLS has (MP4 with no codec or size known, one for every language), as
+     * long as the link has better ones (a link with nothing else keeps them).
      */
     fun withoutLowQualities(formats: List<Format>): List<Format> {
         // low quality, and YouTube's DRC copies (the same audio with its loudness evened out)
         val lowAudio: (Format) -> Boolean = { it.isAudio() && (LOW_AUDIO_NOTE.containsMatchIn(it.format_note) || isDrc(it)) }
-        val lowVideo: (Format) -> Boolean = { f -> f.isVideo() && (heightOf(f)?.let { it < 360 } ?: false) }
+        val lowVideo: (Format) -> Boolean = { f -> f.isVideo() && (heightOf(f)?.let { it < 240 } ?: false) }
         val keepLowAudio = formats.none { it.isAudio() && !lowAudio(it) }
-        val keepLowVideo = formats.none { it.isVideo() && (heightOf(it)?.let { h -> h >= 360 } ?: false) }
-        return formats.filter { f -> !(lowAudio(f) && !keepLowAudio) && !(lowVideo(f) && !keepLowVideo) }
+        val keepLowVideo = formats.none { it.isVideo() && (heightOf(it)?.let { h -> h >= 240 } ?: false) }
+        val realAudio = formats.any { (it.acodec.startsWith("opus") || it.acodec.startsWith("mp4a")) && !it.isVideo() }
+        return formats.filter { f ->
+            !(lowAudio(f) && !keepLowAudio) && !(lowVideo(f) && !keepLowVideo) && !(realAudio && isHlsAudio(f))
+        }
+    }
+
+    /** a stream read from an HLS playlist (m3u8) */
+    fun isHls(format: Format): Boolean = format.url?.contains("m3u8", ignoreCase = true) == true ||
+        format.url?.contains("/manifest/hls", ignoreCase = true) == true || format.format_id.startsWith("hls", true)
+
+    /** YouTube's HLS sound streams (233, 234-12...): no codec and no size known, an MP4 for every language */
+    fun isHlsAudio(format: Format): Boolean {
+        if (format.isVideo()) return false
+        val unknownCodec = format.acodec.isBlank() || format.acodec == "none" || format.acodec == "unknown"
+        return format.format_id.substringBefore("-") in setOf("233", "234") ||
+            (unknownCodec && format.container.equals("mp4", true) && format.filesize <= 0L)
     }
 
     private val DRC_NOTE = Regex("\\bDRC\\b", RegexOption.IGNORE_CASE)
@@ -337,16 +369,16 @@ object QuickFormats {
     const val MP3_SOURCE_LABEL = "Opus → MP3"
 
     /**
-     * The size of a [MP3_KBPS] MP3 of the link: its length from the AAC stream (size and bitrate),
+     * The size of a [kbps] (by default [MP3_KBPS]) MP3 or AAC of the link: its length from the AAC stream (size and bitrate),
      * else from the card's duration ("1:02:03"), null if neither is known.
      */
-    fun mp3SizeEstimate(aac: Format?, duration: String): Long? {
+    fun mp3SizeEstimate(aac: Format?, duration: String, kbps: Int = MP3_KBPS): Long? {
         val seconds = aac?.let { f ->
             val kbps = f.tbrValue()
             if (f.filesize > 0 && kbps > 0) f.filesize * 8 / (kbps * 1000) else null
         }?.toDouble() ?: duration.split(":").mapNotNull { it.trim().toIntOrNull() }
             .takeIf { it.isNotEmpty() && duration.isNotBlank() }
             ?.fold(0) { total, part -> total * 60 + part }?.toDouble()
-        return seconds?.takeIf { it > 0 }?.let { (it * MP3_KBPS * 1000 / 8).toLong() }
+        return seconds?.takeIf { it > 0 }?.let { (it * kbps * 1000 / 8).toLong() }
     }
 }

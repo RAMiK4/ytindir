@@ -5,7 +5,7 @@
     <color name="grey">#323232</color>
     <color name="light_grey">#A6A6A6</color>
     <color name="icon_bg">#FFFFFF</color>
-    <color name="icon_fg">#00E673</color>
+    <color name="icon_fg">#00E686</color>
 
 
     <color name="blue_md_theme_light_primary">#0058CB</color>
@@ -438,7 +438,7 @@
     <color name="ytindr_light_outlineVariant">#C6C6C6</color>
     <color name="ytindr_light_inverseSurface">#2A2A2A</color>
     <color name="ytindr_light_inverseOnSurface">#F2F2F2</color>
-    <color name="ytindr_light_inversePrimary">#00E673</color>
+    <color name="ytindr_light_inversePrimary">#00E686</color>
     <color name="ytindr_light_surfaceContainerLowest">#FFFFFF</color>
     <color name="ytindr_light_surfaceContainerLow">#F3F3F3</color>
     <color name="ytindr_light_surfaceContainer">#F5F5F5</color>
@@ -446,7 +446,7 @@
     <color name="ytindr_light_surfaceContainerHighest">#EAEAEA</color>
     <color name="ytindr_light_surfaceDim">#DADADA</color>
     <color name="ytindr_light_surfaceBright">#F7F7F7</color>
-    <color name="ytindr_dark_primary">#00E673</color>
+    <color name="ytindr_dark_primary">#00E686</color>
     <color name="ytindr_dark_onPrimary">#00391B</color>
     <color name="ytindr_dark_primaryContainer">#00532A</color>
     <color name="ytindr_dark_onPrimaryContainer">#7DEDB8</color>
@@ -483,7 +483,35 @@
     <!-- YTindir: a download card with no thumbnail: dark (its texts are white) but apart from the list's background -->
     <color name="ytindir_no_thumbnail">#FF2E352F</color>
     <!-- YTindir: the lines above and below a choice list that scrolls -->
-    <color name="ytindir_dialog_divider">#FFE0E0E0</color>
+    <color name="ytindir_dialog_divider">#FFF0F0F0</color>
     <!-- YTindir: the download card's type button: light glass over the thumbnail -->
     <color name="ytindir_card_pad">#66FFFFFF</color>
+
+    <!-- YTindir: the brand colours -->
+    <color name="ytindir_green">#00E686</color>
+    <color name="ytindir_red">#FF0040</color>
+    <color name="ytindir_white">#FFFFFF</color>
+    <color name="ytindir_dark">#0F0F0F</color>
+    <color name="ytindir_dark_2">#262626</color>
+
+    <!-- YTindir: the download card (light glass here, the dark one in values-night) -->
+    <color name="glass_sheet_bg">#F0F0F0</color>
+    <color name="glass_fill">#0F0F0F0F</color>
+    <color name="glass_stroke">#1A0F0F0F</color>
+    <color name="glass_text">#0F0F0F</color>
+    <color name="glass_text_muted">#333333</color>
+    <color name="glass_text_faint">#333333</color>
+    <color name="glass_selected_bg">#0F0F0F</color>
+    <color name="glass_selected_text">#FFFFFF</color>
+    <color name="glass_sub_text">#333333</color>
+    <color name="glass_sub_text_selected">#CCFFFFFF</color>
+    <color name="glass_handle">#33000000</color>
+    <color name="glass_scrim_top">#4DF0F0F0</color>
+    <color name="glass_scrim_mid">#A6F0F0F0</color>
+    <color name="glass_popup_bg">#FFFFFF</color>
+    <color name="glass_search_fill">#FFFFFF</color>
+    <!-- a touch on glass: stronger than the fills, it only shows for a moment -->
+    <!-- YTindir: a card raised off the background (the More screen's groups): white on #F0F0F0 -->
+    <color name="ytindir_card_raised">#FFFFFF</color>
+    <color name="glass_ripple">#1A0F0F0F</color>
 </resources>

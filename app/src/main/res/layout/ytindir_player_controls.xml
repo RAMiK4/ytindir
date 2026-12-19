@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YTindir: the preview player's controls (the result's details card): a soft scrim, round glass
+     rewind / play / forward in the middle, a thin green bar with the time under it, settings (speed,
+     audio track) and full screen on the right. The ids are media3's, so its PlayerControlView runs them. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 0dp: laid out over the whole player in code, so it never sizes the player -->
+    <View
+        android:id="@id/exo_controls_background"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/bg_player_scrim" />
+
+    <FrameLayout
+        android:id="@id/exo_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_gravity="bottom"
+        android:layoutDirection="ltr">
+
+        <LinearLayout
+            android:id="@id/exo_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical|start"
+            android:gravity="center_vertical"
+            android:layoutDirection="ltr"
+            android:paddingHorizontal="14dp">
+
+            <TextView
+                android:id="@id/exo_position"
+                style="@style/YTindir.Player.Time"
+                android:textColor="#FFFFFFFF"
+                android:textStyle="bold" />
+
+            <TextView
+                style="@style/YTindir.Player.Time"
+                android:paddingHorizontal="4dp"
+                android:text="/"
+                android:textColor="#99FFFFFF" />
+
+            <TextView
+                android:id="@id/exo_duration"
+                style="@style/YTindir.Player.Time"
+                android:textColor="#B3FFFFFF" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@id/exo_basic_controls"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="4dp"
+            android:layoutDirection="ltr">
+
+            <ImageButton
+                android:id="@id/exo_settings"
+                style="@style/YTindir.Player.SmallButton"
+                android:contentDescription="@string/exo_controls_settings_description"
+                android:src="@drawable/ic_player_settings" />
+
+            <ImageButton
+                android:id="@id/exo_fullscreen"
+                style="@style/YTindir.Player.SmallButton"
+                android:src="@drawable/ic_player_fullscreen" />
+
+        </LinearLayout>
+
+    </FrameLayout>
+
+    <!-- media3 puts its time bar here, with the player view's bar colours -->
+    <View
+        android:id="@id/exo_progress_placeholder"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="6dp"
+        android:layout_marginBottom="30dp" />
+
+    <!-- a very small player (split screen): only full screen, in the corner -->
+    <LinearLayout
+        android:id="@id/exo_minimal_controls"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginBottom="4dp"
+        android:gravity="center_vertical"
+        android:layoutDirection="ltr">
+
+        <ImageButton
+            android:id="@id/exo_minimal_fullscreen"
+            style="@style/YTindir.Player.SmallButton"
+            android:src="@drawable/ic_player_fullscreen" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@id/exo_center_controls"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginBottom="10dp"
+        android:background="@android:color/transparent"
+        android:clipToPadding="false"
+        android:gravity="center"
+        android:layoutDirection="ltr">
+
+        <!-- media3 writes the seconds into it -->
+        <TextView
+            android:id="@id/exo_rew_with_amount"
+            style="@style/YTindir.Player.SeekButton"
+            android:foreground="@drawable/ic_player_replay" />
+
+        <ImageButton
+            android:id="@id/exo_play_pause"
+            android:layout_width="62dp"
+            android:layout_height="62dp"
+            android:layout_marginHorizontal="30dp"
+            android:background="@drawable/bg_player_play"
+            android:padding="15dp"
+            android:scaleType="fitCenter"
+            android:tint="#FFFFFFFF"
+            android:contentDescription="@string/exo_controls_play_description" />
+
+        <TextView
+            android:id="@id/exo_ffwd_with_amount"
+            style="@style/YTindir.Player.SeekButton"
+            android:foreground="@drawable/ic_player_forward" />
+
+    </LinearLayout>
+
+</merge>

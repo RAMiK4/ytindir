@@ -19,6 +19,7 @@ import com.deniscerri.ytdl.util.Extensions.isYoutubeURL
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.FormatUtil
 import com.deniscerri.ytdl.util.QuickFormats
+import com.deniscerri.ytdl.util.SocialMediaUtil
 import com.deniscerri.ytdl.util.QuickPick
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -61,11 +62,30 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
     // card the format field opens the full format list, not the quick list again
     val quickListSkipped = MutableStateFlow(false)
 
-    // YTindir: the open groups of dubbed formats in the format list (closed when the list opens)
-    val openFormatGroups = MutableStateFlow(setOf<String>())
+    // YTindir: the size of each tab's choice, shown on the card's Download button (0: not known)
+    val selectedSizes = MutableStateFlow<Map<DownloadType, Long>>(emptyMap())
+
+    fun setSelectedSize(type: DownloadType, size: Long) {
+        selectedSizes.value = selectedSizes.value + (type to size)
+    }
+
+    /** YTindir: a tab's file type on the button next to Download ("MP4"), and if it can be changed now */
+    data class ContainerState(val label: String, val enabled: Boolean)
+
+    val selectedContainers = MutableStateFlow<Map<DownloadType, ContainerState>>(emptyMap())
+
+    fun setSelectedContainer(type: DownloadType, state: ContainerState) {
+        selectedContainers.value = selectedContainers.value + (type to state)
+    }
+
+    // YTindir: incognito for the open download card (a round button in both tabs' option rows)
+    val cardIncognito = MutableStateFlow(false)
+
+    // YTindir: the groups of dubbed formats the user closed in the format list (all open when it opens)
+    val closedFormatGroups = MutableStateFlow(setOf<String>())
 
     fun toggleFormatGroup(group: String) {
-        openFormatGroups.value = openFormatGroups.value.let { if (group in it) it - group else it + group }
+        closedFormatGroups.value = closedFormatGroups.value.let { if (group in it) it - group else it + group }
     }
 
     private val _noFreeSpace = MutableSharedFlow<String?>()
@@ -73,7 +93,7 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
 
     init {
         downloadRepository = DownloadRepository(DBManager.getInstance(application).downloadDao)
-        formats = combine(listOf(selectedItemsSharedFlow, filterBy, openFormatGroups)) { f ->
+        formats = combine(listOf(selectedItemsSharedFlow, filterBy, closedFormatGroups)) { f ->
             val items = selectedItems.value
 
             if (items.isEmpty()) {
@@ -113,10 +133,14 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
                         chosenFormats = formats
                     }
                 }else{
-                    // YTindir: no low quality audio or videos below 480p (when the link has better ones)
+                    // YTindir: no low quality audio, videos below 240p or HLS audio copies (when the link has better ones)
                     chosenFormats = QuickFormats.withoutLowQualities(formats)
-                    // YTindir: YouTube: one video per quality, as in the quick list
+                    // YTindir: YouTube: one video per quality, as in the quick list; Instagram too (it lists
+                    // up to four bitrates of a quality), without its videos nothing is known about
                     if (items.first().url.isYoutubeURL()) chosenFormats = QuickFormats.oneVideoPerQuality(chosenFormats)
+                    if (SocialMediaUtil.siteOf(items.first().url) == SocialMediaUtil.Site.INSTAGRAM) {
+                        chosenFormats = QuickFormats.oneVideoPerQuality(QuickFormats.withoutUnknownVideos(chosenFormats))
+                    }
                     if(!isMissingFormats.value){
                         if(items.first().type == DownloadType.audio){
                             chosenFormats = chosenFormats.filter { it.format_note.contains("audio", ignoreCase = true) }
@@ -226,7 +250,7 @@ class FormatViewModel(private val application: Application) : AndroidViewModel(a
                     }
                     if (dubbed.isNotEmpty()) {
                         val group = title
-                        val open = group in openFormatGroups.value
+                        val open = group !in closedFormatGroups.value
                         val label = application.getString(R.string.format_group_dubbed, title, dubbed.size)
                         results.add(FormatRecyclerView(label = (if (open) "▾  " else "▸  ") + label, group = group))
                         if (open) results.addAll(dubbed.map { FormatRecyclerView(null, it) })

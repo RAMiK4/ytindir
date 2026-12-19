@@ -32,7 +32,6 @@ import com.deniscerri.ytdl.util.QuickPick
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.color.MaterialColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -85,39 +84,18 @@ class QuickFormatBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     /**
-     * YTindir: in the dark theme the list is on YouTube's own near-black (#0F0F0F). The list's own view
-     * gets the colour with the sheet's rounded top corners (the sheet's background is drawn by its
-     * behaviour, which a tint or fill set from here did not reach), and the sheet under it the same
-     * colour, for the space under the buttons
+     * YTindir: a panel of the glass download card: its colour (YouTube's own near-black #0F0F0F in the dark
+     * theme), its 28dp top corners and the navigation bar in the same colour
      */
-    private fun isDark(view: View): Boolean =
-        !MaterialColors.isColorLight(MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurface))
-
     private fun paintSheet() {
-        val content = view ?: return
-        if (!isDark(content)) return
-        val black = android.graphics.Color.parseColor("#0F0F0F")
-        val radius = 28f * resources.displayMetrics.density
-        content.background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(black)
-            cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
-        }
         val sheet = dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet) ?: return
-        val paint = {
-            when (val bg = sheet.background) {
-                is com.google.android.material.shape.MaterialShapeDrawable -> {
-                    bg.elevation = 0f
-                    bg.fillColor = android.content.res.ColorStateList.valueOf(black)
-                }
-                null -> Unit
-                else -> bg.mutate().setTint(black)
-            }
-            sheet.backgroundTintList = android.content.res.ColorStateList.valueOf(black)
-        }
-        paint()
+        com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(sheet, dialog)
         if (sheet.getTag(R.id.ytindr_sheet_painted) != true) {
             sheet.setTag(R.id.ytindr_sheet_painted, true)
-            sheet.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> paint() }
+            // the behaviour draws the sheet's background again when it lays it out
+            sheet.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(v)
+            }
         }
     }
 
@@ -241,11 +219,15 @@ class QuickFormatBottomSheetDialog : BottomSheetDialogFragment() {
         val aac = realAudio.firstOrNull { it.first == "m4a" }?.second
         val m4a = QuickFormats.audioFormats().first { it.format_id == QuickFormats.AUDIO_M4A }
         val m4aFormat = aac ?: m4a
-        // the stream's real bitrate, else YouTube's usual one (approximate)
-        val m4aKbps = aac?.let { QuickFormats.kbps(it) }
-        addRow(list, m4a.format_note, if (m4aKbps != null) "$m4aKbps kbps" else "≈${QuickFormats.USUAL_AAC_KBPS} kbps",
-            "AAC · ${getString(R.string.quick_source_audio)}",
-            aac?.filesize?.takeIf { it > 0 }?.let { FileUtil.convertFileSize(it) },
+        // the stream's real bitrate, else YouTube's usual one (approximate); an Instagram post with a login
+        // gets the app's xHE-AAC as AAC-LC at the audio bitrate instead (see DownloadWorker)
+        val appAudioKbps = GlassCard.instagramAppAudioBitrate(requireContext(), item)?.removeSuffix("k")?.toIntOrNull()
+        val m4aKbps = appAudioKbps ?: aac?.let { QuickFormats.kbps(it) }
+        val m4aSize = if (appAudioKbps != null) QuickFormats.mp3SizeEstimate(aac, item.duration, appAudioKbps)
+            else aac?.filesize?.takeIf { it > 0 }
+        addRow(list, m4a.format_note, if (appAudioKbps != null) "$appAudioKbps kbps" else if (m4aKbps != null) "$m4aKbps kbps" else "≈${QuickFormats.USUAL_AAC_KBPS} kbps",
+            "AAC · ${getString(if (appAudioKbps != null) R.string.quick_instagram_app_audio else R.string.quick_source_audio)}",
+            m4aSize?.let { FileUtil.convertFileSize(it) },
             marked("a:m4a", isAudioSelected(m4aFormat, m4a.container))) {
             pick(QuickPick(DownloadType.audio, m4aFormat, audioContainer = m4a.container), "a:m4a")
         }
@@ -298,7 +280,7 @@ class QuickFormatBottomSheetDialog : BottomSheetDialogFragment() {
         return SpannableString("${height}p$fpsText").apply {
             val start = length - fpsText.length
             setSpan(RelativeSizeSpan(0.72f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(ForegroundColorSpan(MaterialColors.getColor(requireView(), com.google.android.material.R.attr.colorOnSurfaceVariant)),
+            setSpan(ForegroundColorSpan(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.glass_text_muted)),
                 start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
@@ -311,10 +293,10 @@ class QuickFormatBottomSheetDialog : BottomSheetDialogFragment() {
 
     private fun addDivider(list: LinearLayout) {
         val divider = View(requireContext())
-        divider.setBackgroundColor(MaterialColors.getColor(list, com.google.android.material.R.attr.colorOutlineVariant))
+        divider.setBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.glass_stroke))
         val density = resources.displayMetrics.density
         list.addView(divider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, maxOf(1, density.toInt())).apply {
-            setMargins((24 * density).toInt(), (6 * density).toInt(), (24 * density).toInt(), (4 * density).toInt())
+            setMargins((22 * density).toInt(), (10 * density).toInt(), (22 * density).toInt(), (8 * density).toInt())
         })
     }
 
@@ -331,6 +313,8 @@ class QuickFormatBottomSheetDialog : BottomSheetDialogFragment() {
             isVisible = size != null && !size.endsWith("?")
         }
         row.findViewById<ImageView>(R.id.quick_check).visibility = if (selected) View.VISIBLE else View.GONE
+        // the chosen one in the glass rows' green tint and edge
+        (row as? com.google.android.material.card.MaterialCardView)?.isChecked = selected
         row.isSelected = selected
         row.setOnClickListener { onClick() }
         list.addView(row)
