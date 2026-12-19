@@ -5,10 +5,13 @@ YTindir: Instagram stories and highlights through Instagram's own APIs, the way 
 yt-dlp finds the account's id in the story web page, which Instagram no longer fills in, so it
 answers "You need to log in" even with a logged-in account in the cookies. Here a story link is
 read straight from its media info, and a whole story or highlight from the reels_media API with the
-account id taken from the profile API. Each call is tried on the website's API (web app id) and on
-the app's API (iOS app id and user agent). When every way fails, yt-dlp's own story extractor runs
+account id taken from the profile API. Each call is tried as the website (web app id) and as the
+iPhone app (iOS app id and the app's own headers), both on www.instagram.com: i.instagram.com answers
+a website login "something went wrong". When every way fails, yt-dlp's own story extractor runs
 as before, so a fix in yt-dlp keeps working with this plugin in place.
 """
+
+import uuid
 
 from yt_dlp.extractor.instagram import InstagramStoryIE, _pk_to_id
 from yt_dlp.networking.exceptions import HTTPError
@@ -17,7 +20,6 @@ from yt_dlp.utils import ExtractorError, filter_dict, str_or_none, traverse_obj
 
 class YTindirInstagramStoryIE(InstagramStoryIE, plugin_name='ytindir'):
     _WEB_API = 'https://www.instagram.com/api/v1'
-    _APP_API = 'https://i.instagram.com/api/v1'
     _IOS_APP_ID = '124024574287414'
     _WEB_APP_ID = '936619743392459'
     _IOS_USER_AGENT = (
@@ -30,9 +32,43 @@ class YTindirInstagramStoryIE(InstagramStoryIE, plugin_name='ytindir'):
         for name, morsel in self._get_cookies('https://www.instagram.com/').items():
             self._set_cookie('.instagram.com', name, morsel.value)
 
-    def _headers(self, app):
+    def _headers(self, app, full=False):
         if app:
-            return {'User-Agent': self._IOS_USER_AGENT, 'X-IG-App-ID': self._IOS_APP_ID, 'Accept': '*/*'}
+            headers = {'User-Agent': self._IOS_USER_AGENT, 'X-IG-App-ID': self._IOS_APP_ID, 'Accept': '*/*'}
+            if not full:
+                return headers
+            # what the iPhone app itself sends (see the post plugin): a website login read as the
+            # app is answered "something went wrong" when it looks like neither
+            cookies = self._get_cookies('https://www.instagram.com/')
+
+            def cookie(name):
+                return cookies[name].value if name in cookies else None
+
+            return filter_dict({
+                **headers,
+                'Accept-Language': 'en-US',
+                'X-Ads-Opt-Out': '1',
+                'X-Bloks-Is-Panorama-Enabled': 'true',
+                'X-FB-Connection-Type': 'wifi',
+                'X-FB-HTTP-Engine': 'Liger',
+                'X-IG-App-Locale': 'en_US',
+                'X-IG-Device-Locale': 'en_US',
+                'X-IG-Mapped-Locale': 'en_US',
+                'X-IG-Capabilities': '36r/F/8=',
+                'X-IG-Connection-Type': 'WiFi',
+                'X-IG-Bandwidth-Speed-KBPS': '0.000',
+                'X-IG-Timezone-Offset': '0',
+                'X-IG-WWW-Claim': '0',
+                'X-Pigeon-Session-Id': str(uuid.uuid4()),
+                'X-Tigon-Is-Retry': 'False',
+                'X-Whatsapp': '0',
+                'X-CSRFToken': cookie('csrftoken'),
+                'X-MID': cookie('mid'),
+                'X-IG-Device-ID': cookie('ig_did'),
+                'X-IG-Family-Device-ID': cookie('ig_did'),
+                'IG-Intended-User-Id': cookie('ds_user_id'),
+                'IG-U-DS-User-ID': cookie('ds_user_id'),
+            })
         csrf = self._get_cookies('https://www.instagram.com/').get('csrftoken')
         return filter_dict({
             'X-IG-App-ID': self._WEB_APP_ID,
@@ -49,18 +85,20 @@ class YTindirInstagramStoryIE(InstagramStoryIE, plugin_name='ytindir'):
         """The same call on the website's API, then on the app's; the answers and why they failed."""
         # the website's API first (its video streams are H.264 / VP9); with app_id=ios (how YTindir
         # gets the app's higher quality xHE-AAC audio) the app's API first
+        # (the app's API answers a website login only on www.instagram.com with the iPhone app's own
+        # headers; on i.instagram.com it says "something went wrong")
         for app in ((False, True) if self._is_web_app else (True, False)):
-            base = self._APP_API if app else self._WEB_API
+            name = 'app' if app else 'web'
             try:
                 data = self._download_json(
-                    f'{base}/{path}', video_id, f'{note} ({"app" if app else "web"})',
-                    query=query, headers=self._headers(app))
+                    f'{self._WEB_API}/{path}', video_id, f'{note} ({name})',
+                    query=query, headers=self._headers(app, full=True))
                 if isinstance(data, dict) and data.get('status') != 'fail':
                     return data
-                self._failures.append(f'{"app" if app else "web"} {path}: {traverse_obj(data, "message") or "no data"}')
+                self._failures.append(f'{name} {path}: {traverse_obj(data, "message") or "no data"}')
             except ExtractorError as e:
                 reason = f'HTTP {e.cause.status}' if isinstance(e.cause, HTTPError) else type(e.cause or e).__name__
-                self._failures.append(f'{"app" if app else "web"} {path}: {reason}')
+                self._failures.append(f'{name} {path}: {reason}')
         return None
 
     def _entry(self, item, user_info=None):

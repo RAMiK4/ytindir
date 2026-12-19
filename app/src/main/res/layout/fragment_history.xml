@@ -87,21 +87,21 @@
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/audio_chip"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/YTindir.Glass.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/audio"/>
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/video_chip"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/YTindir.Glass.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/video"/>
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/command_chip"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/YTindir.Glass.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/command"/>

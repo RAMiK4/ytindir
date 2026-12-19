@@ -48,6 +48,30 @@ object YoutubeThumbnail {
         return saved
     }
 
+    /**
+     * The link of the largest thumbnail the video has (maxresdefault, else sddefault, else hqdefault),
+     * null for a link that isn't a YouTube video or when none answers. Network request: off the main thread.
+     */
+    fun largestUrl(url: String): String? {
+        val id = url.getIDFromYoutubeURL() ?: return null
+        for (size in SIZES) {
+            var connection: HttpURLConnection? = null
+            try {
+                val link = "https://i.ytimg.com/vi/$id/$size.jpg"
+                connection = URL(link).openConnection() as HttpURLConnection
+                connection.requestMethod = "HEAD"
+                connection.connectTimeout = 10_000
+                connection.readTimeout = 10_000
+                if (connection.responseCode == HttpURLConnection.HTTP_OK) return link
+            } catch (e: Exception) {
+                return null
+            } finally {
+                connection?.disconnect()
+            }
+        }
+        return null
+    }
+
     /** Bytes of the JPG [save] would download, 0 if unknown. Network request: call off the main thread. */
     fun fetchSize(url: String): Long {
         val id = url.getIDFromYoutubeURL() ?: return 0

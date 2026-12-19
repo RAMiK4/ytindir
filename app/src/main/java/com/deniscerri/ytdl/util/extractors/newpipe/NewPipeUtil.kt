@@ -154,6 +154,8 @@ class NewPipeUtil(context: Context) {
                 .maxByOrNull { it.height ?: 0 } ?: videos.minByOrNull { it.height ?: Int.MAX_VALUE })?.url
             val audioURL = withUrl.firstOrNull { it.vcodec.isBlank() || it.vcodec == "none" }?.url
 
+            // YTindir: a video-only stream without its sound would play silent: yt-dlp gets both instead
+            if (videoURL != null && audioURL == null) return Result.failure(Throwable("No audio stream found"))
             val urls = listOfNotNull(videoURL, audioURL)
             if (urls.isEmpty()) return Result.failure(Throwable("No streams found"))
             val chapters = item.chapters

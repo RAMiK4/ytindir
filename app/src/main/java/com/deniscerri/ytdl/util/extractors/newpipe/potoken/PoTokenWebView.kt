@@ -54,6 +54,8 @@ class PoTokenWebView private constructor(
 
         // so that we can run async functions and get back the result
         webView.addJavascriptInterface(this, JS_INTERFACE)
+        // YTindir: starting a WebView puts the app back on the phone's light/dark mode
+        com.deniscerri.ytdl.util.ThemeUtil.restoreNightModeSoon()
     }
 
     /**
@@ -81,6 +83,7 @@ class PoTokenWebView private constructor(
                         "utf-8",
                         null,
                     )
+                    com.deniscerri.ytdl.util.ThemeUtil.restoreNightModeSoon()
                 }
             } catch (e: Exception) {
                 onInitializationError(e)

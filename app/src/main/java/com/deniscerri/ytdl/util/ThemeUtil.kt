@@ -23,9 +23,20 @@ import androidx.preference.PreferenceManager
 import com.deniscerri.ytdl.MainActivity
 import com.deniscerri.ytdl.R
 import com.google.android.material.color.DynamicColors
+import kotlin.math.roundToInt
 
 
 object ThemeUtil {
+
+    const val ACCENT_MODERN = "modern"
+    const val ACCENT_MODERN_RED = "modern_red"
+    const val ACCENT_CLASSIC = "ytindr"
+
+    /** YTindir: true with the Modern look (the default) */
+    fun isModern(context: Context): Boolean {
+        val accent = PreferenceManager.getDefaultSharedPreferences(context).getString("theme_accent", ACCENT_MODERN)
+        return accent != ACCENT_CLASSIC && !(accent == "Default" && DynamicColors.isDynamicColorAvailable())
+    }
 
     private val activities = mutableListOf<Activity>()
 
@@ -82,6 +93,24 @@ object ThemeUtil {
         AppIcon.Green,
     )
 
+    /**
+     * YTindir: a WebView started in the background (the YouTube token on Home, a site's images) puts the app's
+     * resources back on the phone's light/dark mode; with the app set to Dark on a light phone the next screens
+     * then come out half light (a light search bar, the light theme's colours). This puts the app's own mode
+     * back on every open screen. Main thread only.
+     */
+    fun restoreNightModeEverywhere() {
+        activities.toList().forEach { FloatingNavUtil.restoreNightMode(it) }
+    }
+
+    /** [restoreNightModeEverywhere] now and again a little later, while a WebView is still loading */
+    fun restoreNightModeSoon() {
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        handler.post { restoreNightModeEverywhere() }
+        handler.postDelayed({ restoreNightModeEverywhere() }, 400)
+        handler.postDelayed({ restoreNightModeEverywhere() }, 1500)
+    }
+
     fun recreateMain() {
         activities.firstOrNull { it.javaClass == MainActivity::class.java }?.recreate()
     }
@@ -103,14 +132,18 @@ object ThemeUtil {
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(activity)
 
         //update accent
-        // YTindir: only our own tone and Material You. Old accent values fall back to our tone.
-        if (sharedPreferences.getString("theme_accent", "ytindr") == "Default" && DynamicColors.isDynamicColorAvailable()) {
+        // YTindir: Modern (the default: the glass card's neutral colours), Classic (the green tinted YTindir
+        // tone) and Material You. Old accent values fall back to Modern.
+        val accent = sharedPreferences.getString("theme_accent", ACCENT_MODERN)
+        if (accent == "Default" && DynamicColors.isDynamicColorAvailable()) {
             DynamicColors.applyToActivityIfAvailable(activity)
             activity.setTheme(R.style.BaseTheme)
             // YTindir: keep the cards and dialogs only a shade off the background
             activity.theme.applyStyle(R.style.YTindir_DynamicSurfaces, true)
         } else {
             activity.setTheme(R.style.Theme_YTindir)
+            if (accent != ACCENT_CLASSIC) activity.theme.applyStyle(R.style.YTindir_Modern, true)
+            if (accent == ACCENT_MODERN_RED) activity.theme.applyStyle(R.style.YTindir_Modern_Red, true)
         }
 
         //high contrast theme
@@ -146,22 +179,75 @@ object ThemeUtil {
     }
 
     /**
-     * Get the styled app name
+     * YTindir: the logo, "YTindir" drawn by [LogoSpan]: the icon's mark (when [withMark]: not next to the app icon
+     * itself), "YT" in the accent and "indir" in the text colour
      */
-    fun getStyledAppName(context: Context): Spanned {
-        // YTindir logo: "YT" in the accent colour, set in the YTindir logo font
-        val colorPrimary = getThemeColor(context, androidx.appcompat.R.attr.colorPrimary)
-        val text = SpannableStringBuilder("YTindir")
-        text.setSpan(ForegroundColorSpan(colorPrimary), 0, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        getDisplayTypeface(context)?.let {
-            text.setSpan(DisplayTypefaceSpan(it), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    fun getStyledAppName(context: Context, withMark: Boolean = true): Spanned {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val accent = prefs.getString("theme_accent", ACCENT_MODERN)
+        val night = isDarkTheme(context)
+        // one colour, the accent (the glow is the same colour)
+        val color = when {
+            accent == "Default" && DynamicColors.isDynamicColorAvailable() ->
+                getThemeColor(context, androidx.appcompat.R.attr.colorPrimary)
+            // the brand colours in both themes (the glow only in the dark one)
+            accent == ACCENT_MODERN_RED -> 0xFFFF0040.toInt()
+            else -> 0xFF00E686.toInt()
         }
+        val (start, end) = color to color
+        val regular = runCatching { ResourcesCompat.getFont(context, R.font.oswald_regular) }.getOrNull()
+        val text = SpannableStringBuilder("YTindir")
+        text.setSpan(LogoSpan(getDisplayTypeface(context), regular, start, end, glow = night, withMark = withMark),
+            0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return text
     }
 
-    /** YTindir logo font: Archivo Expanded Black, with the "i" dot and "d" lined up to the capitals. Only holds the logo letters. */
+    /**
+     * YTindir: true in the dark theme, read from the screen's theme: the resources can be put back on the
+     * phone's own light/dark mode for a moment by a WebView (see FloatingNavUtil.restoreNightMode)
+     */
+    fun isDarkTheme(context: Context): Boolean {
+        val value = TypedValue()
+        return if (context.theme.resolveAttribute(androidx.appcompat.R.attr.isLightTheme, value, true)) value.data == 0
+        else (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
+
+    /**
+     * YTindir: the empty width on each side of the logo of [getStyledAppName] at [textSize] px (0 without the glow,
+     * in the light theme): pull the logo back by it to line its letters up with what is above or below them.
+     */
+    fun logoGlowPad(context: Context, textSize: Float): Int {
+        val night = isDarkTheme(context)
+        if (!night) return 0
+        return LogoSpan.glowPad(LogoSpan.capHeight(getDisplayTypeface(context), textSize)).roundToInt()
+    }
+
+    /**
+     * YTindir Modern: the search bar as a glass pill: a fine light edge on a dark grey fill and the search icon in
+     * the accent. The SearchBar has no stroke attribute, so its own background shape is given one.
+     */
+    fun styleSearchBar(bar: com.google.android.material.search.SearchBar) {
+        val context = bar.context
+        if (!isModern(context)) return
+        runCatching {
+            val background = bar.background
+            val shape = (background as? android.graphics.drawable.RippleDrawable)
+                ?.takeIf { it.numberOfLayers > 0 }?.getDrawable(0) as? com.google.android.material.shape.MaterialShapeDrawable
+                ?: background as? com.google.android.material.shape.MaterialShapeDrawable
+                ?: return
+            shape.strokeWidth = context.resources.displayMetrics.density
+            shape.strokeColor = android.content.res.ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(context, R.color.glass_stroke))
+            shape.fillColor = android.content.res.ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(context, R.color.glass_search_fill))
+            bar.navigationIcon?.mutate()?.setTint(getThemeColor(context, R.attr.ytindirAccent))
+        }
+    }
+
+    /** YTindir logo font: Oswald SemiBold, the narrow font of the glass card. */
     fun getDisplayTypeface(context: Context): Typeface? =
-        runCatching { ResourcesCompat.getFont(context, R.font.ytindr_logo) }.getOrNull()
+        runCatching { ResourcesCompat.getFont(context, R.font.oswald_semibold) }.getOrNull()
 
     private class DisplayTypefaceSpan(private val typeface: Typeface) : MetricAffectingSpan() {
         override fun updateDrawState(tp: TextPaint) { tp.typeface = typeface }

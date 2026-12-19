@@ -13,6 +13,7 @@
         <item name="switchPreferenceCompatStyle">@style/Preference.SwitchPreferenceCompat.Material3</item>
         <item name="snackbarStyle">@style/snackBarStyle</item>
         <item name="preferenceTheme">@style/PreferenceTheme</item>
+        <item name="ytindirAccent">@color/ytindir_green</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
     </style>
 
@@ -283,5 +284,56 @@
         <item name="colorSurfaceContainerHighest">@color/ytindr_dark_surfaceContainerHighest</item>
         <item name="colorSurfaceDim">@color/ytindr_dark_surfaceDim</item>
         <item name="colorSurfaceBright">@color/ytindr_dark_surfaceBright</item>
+    </style>
+
+    <!-- YTindir: the Modern look (default): the glass card's colours everywhere: #0F0F0F (6%) under everything,
+         raised surfaces a step lighter each (8% #141414, 10% #1A1A1A, 12% #1F1F1F; edges and the lightest
+         places 15% #262626, never lighter), neutral greys
+         instead of green tinted surfaces, green only where something is chosen or acts -->
+    <style name="YTindir.Modern" parent="">
+        <item name="preferenceTheme">@style/PreferenceTheme.Modern</item>
+        <!-- the preference library applies its theme without force: this one is set on the activity already -->
+        <item name="switchPreferenceCompatStyle">@style/Preference.Modern.Switch</item>
+        <!-- raised surfaces (search bar, menus, a scrolled toolbar) turn grey, not green -->
+        <item name="elevationOverlayColor">#FFFFFF</item>
+        <item name="materialSearchBarStyle">@style/YTindir.SearchBar</item>
+        <!-- the Settings toolbar, scrolled: no lighter than the search bar under it (#1A1A1A, not #262626) -->
+        <item name="collapsingToolbarLayoutLargeStyle">@style/YTindir.CollapsingToolbar.Large.Modern</item>
+        <item name="colorOnPrimary">#0F0F0F</item>
+        <item name="colorPrimaryContainer">#1C3A2D</item>
+        <item name="colorOnPrimaryContainer">#FFFFFF</item>
+        <item name="colorSecondary">#C8C8C8</item>
+        <item name="colorOnSecondary">#0F0F0F</item>
+        <item name="colorSecondaryContainer">#1F1F1F</item>
+        <item name="colorOnSecondaryContainer">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#1F1F1F</item>
+        <item name="colorOnTertiaryContainer">#FFFFFF</item>
+        <item name="android:colorBackground">#0F0F0F</item>
+        <item name="colorSurface">#0F0F0F</item>
+        <item name="colorOnSurface">#FFFFFF</item>
+        <item name="colorOnBackground">#FFFFFF</item>
+        <item name="colorSurfaceVariant">#1F1F1F</item>
+        <item name="colorOnSurfaceVariant">#B3B3B3</item>
+        <item name="colorOutline">#6E6E6E</item>
+        <item name="colorOutlineVariant">#262626</item>
+        <item name="colorSurfaceContainerLowest">#0F0F0F</item>
+        <item name="colorSurfaceContainerLow">#141414</item>
+        <item name="colorSurfaceContainer">#1A1A1A</item>
+        <item name="colorSurfaceContainerHigh">#1F1F1F</item>
+        <item name="colorSurfaceContainerHighest">#262626</item>
+        <item name="colorSurfaceDim">#0F0F0F</item>
+        <item name="colorSurfaceBright">#262626</item>
+        <item name="colorPrimaryInverse">#00A862</item>
+    </style>
+
+    <!-- YTindir: "Modern · Red": the Modern look with #FF0040 in place of the green -->
+    <style name="YTindir.Modern.Red" parent="">
+        <item name="ytindirAccent">#FF0040</item>
+        <item name="colorPrimary">#FF0040</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryInverse">#FF0040</item>
+        <item name="colorPrimaryContainer">#3D1420</item>
+        <item name="colorOnPrimaryContainer">#FFFFFF</item>
+        <item name="colorTertiary">#FF5C7F</item>
     </style>
 </resources>

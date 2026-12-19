@@ -43,7 +43,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.elevation.SurfaceColors
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputLayout
@@ -121,7 +120,7 @@ class CropVideoBottomSheetDialog(
         super.setupDialog(dialog, style)
         val view = LayoutInflater.from(context).inflate(R.layout.crop_video_sheet, null)
         dialog.setContentView(view)
-        dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
+        dialog.window?.navigationBarColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.glass_sheet_bg)
 
         if (_item == null) {
             this.dismiss()
@@ -133,6 +132,8 @@ class CropVideoBottomSheetDialog(
 
         dialog.setOnShowListener {
             behavior = BottomSheetBehavior.from(view.parent as View)
+            // YTindir: a panel of the glass download card
+            com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(view.parent as? View, dialog)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             behavior.peekHeight = displayMetrics.heightPixels
@@ -184,41 +185,30 @@ class CropVideoBottomSheetDialog(
                 enforcingRatio = false
             }
         }
-        ratioChipGroup.findViewById<Chip>(R.id.chip_11).apply {
-            setOnClickListener {
+        // YTindir: the ratios (the usual screen, photo and social video shapes)
+        listOf(
+            R.id.chip_11 to 1f / 1, R.id.chip_43 to 4f / 3, R.id.chip_34 to 3f / 4,
+            R.id.chip_54 to 5f / 4, R.id.chip_45 to 4f / 5, R.id.chip_169 to 16f / 9,
+            R.id.chip_916 to 9f / 16, R.id.chip_219 to 21f / 9, R.id.chip_921 to 9f / 21,
+        ).forEach { (id, ratio) ->
+            ratioChipGroup.findViewById<Chip>(id)?.setOnClickListener {
                 enforcingRatio = true
-                cropOverlay.aspectRatio = 1.toFloat() / 1
-                reshapeToRatio()
-            }
-        }
-        ratioChipGroup.findViewById<Chip>(R.id.chip_43).apply {
-            setOnClickListener {
-                enforcingRatio = true
-                cropOverlay.aspectRatio = 4.toFloat() / 3
-                reshapeToRatio()
-            }
-        }
-        ratioChipGroup.findViewById<Chip>(R.id.chip_169).apply {
-            setOnClickListener {
-                enforcingRatio = true
-                cropOverlay.aspectRatio = 16.toFloat() / 9
-                reshapeToRatio()
-            }
-        }
-        ratioChipGroup.findViewById<Chip>(R.id.chip_916).apply {
-            setOnClickListener {
-                enforcingRatio = true
-                cropOverlay.aspectRatio = 9.toFloat() / 16
+                cropOverlay.aspectRatio = ratio
                 reshapeToRatio()
             }
         }
 
+        // YTindir: Reset puts the frame back: the chosen ratio's largest frame in the centre, or the whole
+        // video with a free ratio (the trash button above clears the crop)
         resetBtn.setOnClickListener {
-            listener?.onClearCrop()
-            player.stop()
-            dismiss()
+            if (videoWidth <= 0 || videoHeight <= 0) return@setOnClickListener
+            if (cropOverlay.aspectRatio != null) {
+                reshapeToRatio()
+            } else {
+                refreshTextInputs(0, 0, videoWidth, videoHeight)
+                applyVideoCoordsToOverlay(0, 0, videoWidth, videoHeight)
+            }
         }
-        resetBtn.isEnabled = item.videoPreferences.cropValues.isNotBlank()
 
         val formatReference = item.allFormats.sortedByDescending { it.height }.firstOrNull {
             (it.height ?: 0) > 0 && (it.width ?: 0) > 0
@@ -236,7 +226,6 @@ class CropVideoBottomSheetDialog(
         okBtn.setOnClickListener {
             readTextFieldsToVideoCoords()?.let { (x, y, w, h) ->
                 listener?.onChangeCrop(x, y, w, h, videoWidth, videoHeight)
-                resetBtn.isEnabled = true
             }
             player.stop()
             dismiss()
@@ -357,46 +346,23 @@ class CropVideoBottomSheetDialog(
         loadSavedCrop()
     }
 
+    /**
+     * YTindir: the ratio's largest frame on the whole video, in its centre (not inside the frame there was:
+     * 4:3 after 1:1 takes the video's full height again)
+     */
     private fun reshapeToRatio() {
         if (videoWidth <= 0 || videoHeight <= 0) return
         val ar = cropOverlay.aspectRatio ?: return
-        val sx = scaleX()
-        val sy = scaleY()
-        if (sx <= 0 || sy <= 0) return
-
-        val vx = (cropOverlay.cropLeftValue / sx).roundToInt()
-        val vy = (cropOverlay.cropTopValue / sy).roundToInt()
-        val vw = ((cropOverlay.cropRightValue - cropOverlay.cropLeftValue) / sx).roundToInt()
-        val vh = ((cropOverlay.cropBottomValue - cropOverlay.cropTopValue) / sy).roundToInt()
-
-        val cx = vx + vw / 2
-        val cy = vy + vh / 2
-
-        // 2. Calculate the largest possible rectangle that fits the Aspect Ratio
-        // inside the actual video dimensions
-        var finalW: Int
-        var finalH: Int
-
+        val finalW: Int
+        val finalH: Int
         if (videoWidth.toFloat() / videoHeight > ar) {
-            // Video is wider than the desired aspect ratio: Constrain by Height
             finalH = videoHeight
-            finalW = (finalH * ar).roundToInt()
+            finalW = (finalH * ar).roundToInt().coerceIn(1, videoWidth)
         } else {
-            // Video is taller than the desired aspect ratio: Constrain by Width
             finalW = videoWidth
-            finalH = (finalW / ar).roundToInt()
+            finalH = (finalW / ar).roundToInt().coerceIn(1, videoHeight)
         }
-
-        val scaleFactor = minOf(vw.toFloat() / finalW, vh.toFloat() / finalH).coerceAtMost(1.0f)
-        finalW = (finalW * scaleFactor).roundToInt().coerceAtLeast(1)
-        finalH = (finalH * scaleFactor).roundToInt().coerceAtLeast(1)
-        val maxPossibleX = (videoWidth - finalW).coerceAtLeast(0)
-        val maxPossibleY = (videoHeight - finalH).coerceAtLeast(0)
-
-        val newX = (cx - finalW / 2).coerceIn(0, maxPossibleX)
-        val newY = (cy - finalH / 2).coerceIn(0, maxPossibleY)
-
-        applyVideoCoordsToOverlay(newX, newY, finalW, finalH)
+        applyVideoCoordsToOverlay((videoWidth - finalW) / 2, (videoHeight - finalH) / 2, finalW, finalH)
     }
 
     private fun validateCropInputs(): Boolean {

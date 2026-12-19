@@ -108,8 +108,8 @@ interface DownloadDao {
     @Query("DELETE from downloads where status = 'Processing' AND url=:url")
     suspend fun deleteProcessingByUrl(url: String)
 
-    @Query("SELECT * FROM downloads WHERE status in('Active','Queued', 'QueuedPaused', 'Scheduled')")
-    fun getActiveAndQueuedDownloadsList() : List<DownloadItem>
+    @Query("SELECT * FROM downloads WHERE status in('Active','Queued', 'QueuedPaused', 'Scheduled') AND id > :afterId ORDER BY id LIMIT :limit")
+    fun getActiveAndQueuedDownloadsListPaged(afterId: Long, limit: Int) : List<DownloadItem>
 
     @Query("UPDATE downloads SET status='Queued', downloadStartTime = -1 where status in ('Paused', 'QueuedPaused')")
     suspend fun resetPausedToQueued()
@@ -124,8 +124,8 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads WHERE status in ('Queued', 'QueuedPaused') ORDER BY queueOrder, id")
     fun getQueuedDownloads() : PagingSource<Int, DownloadItemSimple>
 
-    @Query("SELECT format FROM downloads WHERE status in ('Queued', 'QueuedPaused')")
-    fun getSelectedFormatFromQueued() : List<Format>
+    @Query("SELECT format FROM downloads WHERE status in ('Queued', 'QueuedPaused') ORDER BY id LIMIT :limit OFFSET :offset")
+    fun getSelectedFormatFromQueuedPaged(limit: Int, offset: Int) : List<Format>
 
     @Query("""
         SELECT * FROM downloads 
