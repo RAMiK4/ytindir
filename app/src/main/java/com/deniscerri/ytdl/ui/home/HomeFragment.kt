@@ -16,6 +16,7 @@ import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
+import android.util.TypedValue
 import android.os.Handler
 import android.os.Looper
 import android.util.Patterns
@@ -177,6 +178,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         //initViews
         searchBar = view.findViewById(R.id.search_bar)
+        searchBar?.let { ThemeUtil.styleSearchBar(it); softCorners(it) }
         searchView = view.findViewById(R.id.search_view)
         appBarLayout = view.findViewById(R.id.home_appbarlayout)
         materialToolbar = view.findViewById(R.id.home_toolbar)
@@ -190,7 +192,13 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         playlistNameFilterScrollView = view.findViewById(R.id.playlist_selection_chips_scrollview)
         playlistNameFilterChipGroup = view.findViewById(R.id.playlist_selection_chips)
 
-        runCatching { materialToolbar!!.title = ThemeUtil.getStyledAppName(requireContext()) }
+        runCatching {
+            val toolbar = materialToolbar!!
+            toolbar.title = ThemeUtil.getStyledAppName(requireContext())
+            // the logo has room for its glow on each side: the letters stay where they were
+            val textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 30f, resources.displayMetrics)
+            toolbar.titleMarginStart -= ThemeUtil.logoGlowPad(requireContext(), textSize)
+        }
 
         homeAdapter =
             HomeAdapter(
@@ -282,12 +290,14 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             resultViewModel.totalCount.collectLatest {
                 totalCount = it
                 searchBar?.menu?.findItem(R.id.select_range)?.isVisible = it >= 3
+                updateClearButton()
             }
         }
 
         lifecycleScope.launch {
             resultViewModel.firstResult.collectLatest {
                 firstResult = it
+                updateClearButton()
             }
         }
 
@@ -309,6 +319,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             val url = requireArguments().getString("url")
             if (inputQueries == null) inputQueries = mutableListOf()
             searchBar?.setText(url)
+            updateClearButton()
             val argList = url!!.split("\n").filter { it.isURL() }.toMutableList()
             argList.removeAll(listOf("", null))
             inputQueries!!.addAll(argList)
@@ -414,8 +425,47 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
     }
 
+    /** YTindir: the home screen's search bar and filter chips: corners 30% round instead of a full pill */
+    private fun softCorners(view: View) {
+        val corner = com.google.android.material.shape.RelativeCornerSize(0.3f)
+        when (view) {
+            is Chip -> view.shapeAppearanceModel = view.shapeAppearanceModel.withCornerSize(corner)
+            is com.google.android.material.search.SearchBar -> runCatching {
+                val background = view.background
+                val shape = (background as? android.graphics.drawable.RippleDrawable)
+                    ?.takeIf { it.numberOfLayers > 0 }?.getDrawable(0) as? com.google.android.material.shape.MaterialShapeDrawable
+                    ?: background as? com.google.android.material.shape.MaterialShapeDrawable
+                    ?: return
+                shape.shapeAppearanceModel = shape.shapeAppearanceModel.withCornerSize(corner)
+            }
+        }
+    }
+
+    /**
+     * YTindir: back from another screen (Settings), the search bar and the filter chips take their colours again
+     * from the app's own light/dark mode: views styled while the resources were on the phone's mode kept its
+     * colours (a white search bar and dark chip text in the dark theme)
+     */
+    private fun restyleGlass() {
+        val view = view ?: return
+        val context = context ?: return
+        searchBar?.let { ThemeUtil.styleSearchBar(it); softCorners(it) }
+        val bg = androidx.core.content.ContextCompat.getColorStateList(context, R.color.glass_chip_bg)
+        val stroke = androidx.core.content.ContextCompat.getColorStateList(context, R.color.glass_chip_stroke)
+        val text = androidx.core.content.ContextCompat.getColorStateList(context, R.color.glass_text)
+        listOfNotNull(view.findViewById<ChipGroup>(R.id.result_sort_chips), view.findViewById<ChipGroup>(R.id.playlist_selection_chips))
+            .flatMap { it.children.toList() }
+            .filterIsInstance<Chip>()
+            .forEach { chip ->
+                chip.chipBackgroundColor = bg
+                chip.chipStrokeColor = stroke
+                chip.setTextColor(text)
+            }
+    }
+
     override fun onResume() {
         super.onResume()
+        restyleGlass()
         if(arguments?.getString("url") == null){
             if (!resultViewModel.uiState.value.processing){
                 resultViewModel.checkTrending()
@@ -496,6 +546,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             val provider = providers[i]
             val providerValue = providersValues[i]
             val tmp = layoutinflater!!.inflate(R.layout.filter_chip, providersChipGroup, false) as Chip
+            softCorners(tmp)
             tmp.text = provider
             tmp.id = i
             tmp.tag = providersValues[i]
@@ -588,13 +639,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         UiUtil.copyToClipboard(urls.distinct().joinToString("\n"), requireActivity())
                     }
                 }
-                R.id.delete_results -> {
-                    resultViewModel.clearResults()
-                    searchBar!!.setText("")
-                    showDownloadAllFab = false
-                    downloadAllFab!!.visibility = GONE
-                    downloadSelectedFab!!.visibility = GONE
-                }
+                R.id.delete_results, R.id.clear_search -> clearSearch()
                 R.id.select_range -> {
                     UiUtil.showSelectRangeDialog(requireActivity(), totalCount) { range ->
                         lifecycleScope.launch {
@@ -738,6 +783,30 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     }
 
+    /**
+     * YTindir: the search bar's ×: clears what was searched or pasted (also the one card a pasted link leaves)
+     * and loads the home page again
+     */
+    private fun clearSearch() {
+        resultViewModel.clearResults()
+        searchBar?.setText("")
+        searchView?.editText?.setText("")
+        showDownloadAllFab = false
+        downloadAllFab?.visibility = GONE
+        downloadSelectedFab?.visibility = GONE
+        scrollToTop()
+        updateClearButton()
+    }
+
+    /** the × shows while there is something to clear: a search in the bar, or results that aren't the home page's */
+    private fun updateClearButton() {
+        val bar = searchBar ?: return
+        val trending = context?.getString(R.string.trendingPlaylist) ?: return
+        val first = firstResult
+        val notHome = resultViewModel.resultsAreFromQueries || (first != null && first.playlistTitle != trending)
+        bar.menu?.findItem(R.id.clear_search)?.isVisible = bar.text.isNotBlank() || (totalCount > 0 && notHome)
+    }
+
     private fun initSearch(searchView: SearchView){
 
         queryList = mutableListOf()
@@ -758,6 +827,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         if (queryList.size == 1){
             searchBar!!.setText(searchView.text)
         }
+        updateClearButton()
 
         searchView.hide()
         if(!sharedPreferences!!.getBoolean("incognito", false)){
@@ -1267,6 +1337,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         for (t in playlistTitles) {
             val tmp = layoutinflater!!.inflate(R.layout.filter_chip, playlistNameFilterChipGroup, false) as Chip
+            softCorners(tmp)
             tmp.text = t
             tmp.tag = t
             tmp.setOnClickListener {

@@ -517,4 +517,24 @@
     <string name="name_presets">Modelos prontos</string>
     <string name="name_example">Exemplo: %1$s</string>
     <string name="name_sample_title">Título do vídeo</string>
+    <!-- YTindir: the download card (glass) -->
+    <string name="download_card_subtitles">Legendas</string>
+    <string name="download_card_cover">Capa</string>
+    <string name="download_card_lyrics">Letra</string>
+    <string name="download_card_audio_codec">áudio %1$s</string>
+    <string name="download_card_no_audio">Sem áudio</string>
+    <string name="download_card_title_author">Título e autor</string>
+    <string name="download_card_best">Melhor</string>
+    <string name="download_card_recode">Recodificar</string>
+    <string name="download_card_live">Em direto</string>
+    <string name="download_card_sponsor">Sponsor</string>
+    <string name="download_card_commands">Comandos</string>
+    <string name="download_card_incognito">Anónimo</string>
+    <string name="download_card_videos">Vídeos</string>
+    <string name="accent_modern">Moderno</string>
+    <string name="accent_modern_red">Moderno Vermelho</string>
+    <string name="accent_classic">Clássico</string>
+    <string name="download_card_container_locked">Recortar a imagem e o modo de compatibilidade fixam o tipo de ficheiro</string>
+    <string name="download_card_no_space">Espaço insuficiente · %1$s livres</string>
+    <string name="player_unavailable">Este vídeo não pode ser reproduzido aqui</string>
 </resources>

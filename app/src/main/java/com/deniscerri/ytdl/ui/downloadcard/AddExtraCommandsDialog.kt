@@ -27,7 +27,6 @@ import com.deniscerri.ytdl.util.Extensions.enableTextHighlight
 import com.deniscerri.ytdl.util.UiUtil
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.elevation.SurfaceColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,7 +67,7 @@ class AddExtraCommandsDialog(private val item: DownloadItem? = null, private val
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         val view = LayoutInflater.from(context).inflate(R.layout.result_card_details, null)
         dialog.setContentView(view)
-        dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
+        dialog.window?.navigationBarColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.glass_sheet_bg)
     }
 
     @SuppressLint("SetTextI18n")
@@ -81,6 +80,8 @@ class AddExtraCommandsDialog(private val item: DownloadItem? = null, private val
         }
 
         val behavior = BottomSheetBehavior.from(view.parent as View)
+        // YTindir: a panel of the glass download card
+        com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(view.parent as? View, dialog)
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
 
         val text = view.findViewById<EditText>(R.id.command)

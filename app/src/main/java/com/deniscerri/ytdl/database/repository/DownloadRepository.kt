@@ -32,6 +32,11 @@ import java.util.concurrent.TimeUnit
 
 
 class DownloadRepository(private val downloadDao: DownloadDao) {
+    private companion object {
+        // rows read in one query when a list can get long
+        const val PAGE_SIZE = 100
+    }
+
     val allDownloads : Pager<Int, DownloadItem> = Pager(
         config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 1),
         pagingSourceFactory = {downloadDao.getAllDownloads()}
@@ -126,7 +131,8 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
     }
 
     fun getAllItemsByIDs(ids : List<Long>) : List<DownloadItem>{
-        return downloadDao.getDownloadsByIds(ids)
+        // SQLite takes at most 999 values in one query, a big selection is read in parts
+        return ids.chunked(PAGE_SIZE).flatMap { downloadDao.getDownloadsByIds(it) }
     }
 
     fun getActiveDownloads() : List<DownloadItem> {
@@ -154,7 +160,16 @@ class DownloadRepository(private val downloadDao: DownloadDao) {
     }
 
     fun getActiveAndQueuedDownloads() : List<DownloadItem> {
-        return downloadDao.getActiveAndQueuedDownloadsList()
+        // read in pages: a long playlist in the queue can be more than one query result can hold (#1437)
+        val list = mutableListOf<DownloadItem>()
+        var lastId = Long.MIN_VALUE
+        while (true) {
+            val page = downloadDao.getActiveAndQueuedDownloadsListPaged(lastId, PAGE_SIZE)
+            list += page
+            if (page.size < PAGE_SIZE) break
+            lastId = page.last().id
+        }
+        return list
     }
 
     fun getActiveAndQueuedDownloadIDs() : List<Long> {

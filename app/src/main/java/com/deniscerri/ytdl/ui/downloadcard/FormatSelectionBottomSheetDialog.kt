@@ -87,8 +87,8 @@ class FormatSelectionBottomSheetDialog(
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         formatViewModel = ViewModelProvider(requireActivity())[FormatViewModel::class.java]
-        // YTindir: the dubbed formats' groups start closed
-        formatViewModel.openFormatGroups.value = setOf()
+        // YTindir: the dubbed formats' groups start open
+        formatViewModel.closedFormatGroups.value = setOf()
         formatUtil = FormatUtil(requireContext())
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
         downloadViewModel = ViewModelProvider(this)[DownloadViewModel::class.java]
@@ -104,6 +104,8 @@ class FormatSelectionBottomSheetDialog(
 
         dialog.setOnShowListener {
             behavior = BottomSheetBehavior.from(view.parent as View)
+            // YTindir: a panel of the glass download card
+            com.deniscerri.ytdl.util.FloatingNavUtil.styleGlassPanel(view.parent as? View, dialog)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             behavior.peekHeight = displayMetrics.heightPixels / 2
@@ -116,6 +118,7 @@ class FormatSelectionBottomSheetDialog(
         genericAudioFormats = formatUtil.getGenericAudioFormats(resources)
         genericVideoFormats = formatUtil.getGenericVideoFormats(resources)
 
+        var preselected = false
         adapter =
             FormatAdapter(
                 this,
@@ -136,6 +139,20 @@ class FormatSelectionBottomSheetDialog(
                     this@FormatSelectionBottomSheetDialog.dismiss()
                 }
                 adapter.setCanMultiSelectAudio(formatViewModel.canMultiSelectAudio.value)
+                adapter.tapToSelect = _listener != null
+                // YTindir: the card's choice is chosen in the list too (the video and its audio, or the audio)
+                if (!preselected) {
+                    preselected = true
+                    formatViewModel.selectedItems.value.singleOrNull()?.let { item ->
+                        adapter.selectedVideoFormat = item.format
+                        adapter.selectedAudioFormats.clear()
+                        if (item.type == DownloadType.video && !item.videoPreferences.removeAudio) {
+                            adapter.selectedAudioFormats.addAll(
+                                item.allFormats.filter { f -> item.videoPreferences.audioFormatIDs.contains(f.format_id) }
+                            )
+                        }
+                    }
+                }
                 formats = it
                 adapter.submitList(it.toMutableList())
                 shimmers.visibility = View.GONE
@@ -160,7 +177,8 @@ class FormatSelectionBottomSheetDialog(
 
         lifecycleScope.launch {
             formatViewModel.canMultiSelectAudio.collectLatest {
-                okBtn.isVisible = it
+                // YTindir: OK for one item's list always (audio too), not only for a video with separate audio
+                okBtn.isVisible = it || _listener != null
                 canMultiSelectAudio = it
             }
         }
@@ -274,6 +292,8 @@ class FormatSelectionBottomSheetDialog(
                             filterBtn.isEnabled = true
                             okBtn.isEnabled = true
                             refreshBtn.isEnabled = true
+                            // YTindir: back to the round refresh button
+                            refreshBtn.text = ""
                         }
                     }catch (e: Exception){
                         if (e is CancellationException) throw e
@@ -283,7 +303,7 @@ class FormatSelectionBottomSheetDialog(
                             refreshBtn.isEnabled = true
                             filterBtn.isEnabled = true
                             okBtn.isEnabled = true
-                            refreshBtn.text = getString(R.string.update)
+                            refreshBtn.text = ""
                             recyclerView.isVisible = true
                             shimmers.visibility = View.GONE
                             shimmers.stopShimmer()
@@ -414,6 +434,13 @@ class FormatSelectionBottomSheetDialog(
     }
 
     private fun returnFormats(){
+        if (_listener != null && !canMultiSelectAudio) {
+            // one format (audio, or a video with its own audio): the chosen row, when it is in the list
+            val chosen = adapter.selectedVideoFormat ?: return
+            val listed = formats.mapNotNull { it.format }.firstOrNull { it.format_id == chosen.format_id } ?: return
+            listener.onFormatClick(FormatTuple(listed, null))
+            return
+        }
         if (_listener != null){
             //simple video format selection
             listener.onFormatClick(FormatTuple(adapter.selectedVideoFormat, adapter.selectedAudioFormats.ifEmpty {

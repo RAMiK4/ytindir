@@ -12,6 +12,7 @@
         <item name="switchPreferenceCompatStyle">@style/Preference.SwitchPreferenceCompat.Material3</item>
         <item name="snackbarStyle">@style/snackBarStyle</item>
         <item name="preferenceTheme">@style/PreferenceTheme</item>
+        <item name="ytindirAccent">@color/ytindir_green</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
     </style>
 
@@ -285,5 +286,67 @@
         <item name="colorSurfaceContainerHighest">@color/ytindr_light_surfaceContainerHighest</item>
         <item name="colorSurfaceDim">@color/ytindr_light_surfaceDim</item>
         <item name="colorSurfaceBright">@color/ytindr_light_surfaceBright</item>
+    </style>
+
+    <!-- YTindir: the Modern look (default): the glass card's colours everywhere: #F0F0F0 (94%) under everything,
+         raised surfaces a step darker each (92%, 90%, at most 88% #E0E0E0, the dark theme's ladder mirrored),
+         neutral greys instead of green tinted surfaces, green only where something is chosen or acts -->
+    <style name="YTindir.Modern" parent="">
+        <item name="preferenceTheme">@style/PreferenceTheme.Modern</item>
+        <!-- the preference library applies its theme without force: this one is set on the activity already -->
+        <item name="switchPreferenceCompatStyle">@style/Preference.Modern.Switch</item>
+        <!-- raised surfaces (search bar, menus, a scrolled toolbar) turn grey, not green -->
+        <item name="elevationOverlayColor">#0F0F0F</item>
+        <item name="materialSearchBarStyle">@style/YTindir.SearchBar</item>
+        <item name="colorPrimaryContainer">#E6FBF1</item>
+        <item name="colorOnPrimaryContainer">#0F0F0F</item>
+        <item name="colorSecondary">#555555</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#E0E0E0</item>
+        <item name="colorOnSecondaryContainer">#0F0F0F</item>
+        <item name="colorTertiaryContainer">#E0E0E0</item>
+        <item name="colorOnTertiaryContainer">#0F0F0F</item>
+        <item name="android:colorBackground">#F0F0F0</item>
+        <item name="colorSurface">#F0F0F0</item>
+        <item name="colorOnSurface">#0F0F0F</item>
+        <item name="colorOnBackground">#0F0F0F</item>
+        <item name="colorSurfaceVariant">#E0E0E0</item>
+        <item name="colorOnSurfaceVariant">#333333</item>
+        <item name="colorOutline">#8A8A8A</item>
+        <item name="colorOutlineVariant">#E0E0E0</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#EBEBEB</item>
+        <item name="colorSurfaceContainer">#E6E6E6</item>
+        <item name="colorSurfaceContainerHigh">#E0E0E0</item>
+        <item name="colorSurfaceContainerHighest">#E0E0E0</item>
+        <item name="colorSurfaceDim">#E0E0E0</item>
+        <item name="colorSurfaceBright">#F0F0F0</item>
+        <item name="colorPrimary">#00E686</item>
+        <item name="colorOnPrimary">#0F0F0F</item>
+        <item name="colorPrimaryInverse">#00E686</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.YTindir.Dialog.ModernLight</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.YTindir.Dialog.ModernLight</item>
+    </style>
+
+    <!-- YTindir Modern, light theme: the bright green is hard to read as text on a light dialog, so its
+         buttons' words are in the text colour (the green stays on the radio buttons and check boxes) -->
+    <style name="ThemeOverlay.YTindir.Dialog.ModernLight">
+        <item name="buttonBarPositiveButtonStyle">@style/YTindir.DialogButton.ModernLight</item>
+        <item name="buttonBarNegativeButtonStyle">@style/YTindir.DialogButton.ModernLight</item>
+        <item name="buttonBarNeutralButtonStyle">@style/YTindir.DialogButton.ModernLight</item>
+    </style>
+    <style name="YTindir.DialogButton.ModernLight" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- YTindir: "Modern · Red": the Modern look with #FF0040 in place of the green -->
+    <style name="YTindir.Modern.Red" parent="">
+        <item name="ytindirAccent">#FF0040</item>
+        <item name="colorPrimary">#FF0040</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryInverse">#FF0040</item>
+        <item name="colorPrimaryContainer">#FFE5EB</item>
+        <item name="colorOnPrimaryContainer">#0F0F0F</item>
+        <item name="colorTertiary">#FF5C7F</item>
     </style>
 </resources>

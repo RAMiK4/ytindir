@@ -77,6 +77,46 @@
         <item name="singleLineTitle">false</item>
     </style>
 
+    <!-- YTindir Modern: the settings rows in the glass style -->
+    <style name="PreferenceTheme.Modern">
+        <item name="preferenceStyle">@style/Preference.Modern</item>
+        <item name="dialogPreferenceStyle">@style/Preference.Modern.Dialog</item>
+        <item name="editTextPreferenceStyle">@style/Preference.Modern.EditText</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.Modern.Switch</item>
+        <item name="preferenceCategoryStyle">@style/Preference.Modern.Category</item>
+        <item name="seekBarPreferenceStyle">@style/Preference.SeekBarPreference.Material</item>
+        <item name="dropdownPreferenceStyle">@style/Preference.Modern.Dropdown</item>
+    </style>
+
+    <style name="Preference.Modern" parent="@style/Preference.Material">
+        <item name="android:layout">@layout/ytindir_preference</item>
+        <item name="singleLineTitle">false</item>
+    </style>
+
+    <style name="Preference.Modern.Dialog" parent="@style/Preference.DialogPreference.Material">
+        <item name="android:layout">@layout/ytindir_preference</item>
+        <item name="singleLineTitle">false</item>
+    </style>
+
+    <style name="Preference.Modern.EditText" parent="@style/Preference.DialogPreference.EditTextPreference.Material">
+        <item name="android:layout">@layout/ytindir_preference</item>
+        <item name="singleLineTitle">false</item>
+    </style>
+
+    <style name="Preference.Modern.Switch" parent="@style/Preference.SwitchPreferenceCompat.Material3">
+        <item name="android:layout">@layout/ytindir_preference</item>
+        <item name="singleLineTitle">false</item>
+    </style>
+
+    <style name="Preference.Modern.Dropdown" parent="@style/Preference.DropDown.Material">
+        <item name="android:layout">@layout/ytindir_preference</item>
+        <item name="singleLineTitle">false</item>
+    </style>
+
+    <style name="Preference.Modern.Category" parent="@style/Preference.Category.Material">
+        <item name="android:layout">@layout/ytindir_preference_category</item>
+    </style>
+
     <style name="MyZeroSizeTextAppearance">
         <item name="android:textSize">0sp</item>
     </style>

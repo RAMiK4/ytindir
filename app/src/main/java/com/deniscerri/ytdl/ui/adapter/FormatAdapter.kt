@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.database.models.Format
 import com.deniscerri.ytdl.database.models.FormatRecyclerView
+import com.deniscerri.ytdl.ui.downloadcard.GlassCard
 import com.deniscerri.ytdl.util.UiUtil
 import com.google.android.material.card.MaterialCardView
 
@@ -23,6 +24,8 @@ class FormatAdapter(onItemClickListener: OnItemClickListener, activity: Activity
     var selectedVideoFormat: Format? = null
     val selectedAudioFormats: MutableList<Format> = mutableListOf()
     private var canMultiSelectAudio: Boolean = false
+    /** YTindir: a tap chooses the row and OK (or a second tap) takes it, like the video and audio list */
+    var tapToSelect: Boolean = false
     private var formats: MutableList<FormatRecyclerView?> = mutableListOf()
 
 
@@ -62,8 +65,9 @@ class FormatAdapter(onItemClickListener: OnItemClickListener, activity: Activity
                 onItemClickListener
             )
         }else{
+            // YTindir: the glass panel's row
             val cardView = LayoutInflater.from(parent.context)
-                .inflate(R.layout.format_item, parent, false)
+                .inflate(R.layout.format_row_glass, parent, false)
 
             ViewHolder(
                 cardView,
@@ -89,12 +93,20 @@ class FormatAdapter(onItemClickListener: OnItemClickListener, activity: Activity
         val item = itm.format ?: return
         val card = holder.item ?: return
         //card.popup()
-        UiUtil.populateFormatCard(activity, card, item)
-        card.isChecked = selectedVideoFormat == item || selectedAudioFormats.any { it == item }
+        GlassCard.bindFormatRow(card, item)
+        // (by id: the list's formats are copies of the card's)
+        card.isChecked = selectedVideoFormat?.format_id == item.format_id ||
+            selectedAudioFormats.any { it.format_id == item.format_id }
 
         card.setOnClickListener {
             if (!canMultiSelectAudio) {
-                onItemClickListener.onItemSelect(item, null)
+                if (tapToSelect && !card.isChecked) {
+                    selectedVideoFormat = item
+                    selectedAudioFormats.clear()
+                    notifyDataSetChanged()
+                } else {
+                    onItemClickListener.onItemSelect(item, null)
+                }
             }else {
                 if (item.isVideo()) {
                     if (card.isChecked) {
@@ -105,7 +117,7 @@ class FormatAdapter(onItemClickListener: OnItemClickListener, activity: Activity
                     }
                 }else {
                     if (card.isChecked) {
-                        selectedAudioFormats.remove(item)
+                        selectedAudioFormats.removeAll { it.format_id == item.format_id }
                     }else {
                         // YTindir: one audio track per language: another one of the same language replaces it
                         // (several are only for different languages, e.g. the original and a dub)

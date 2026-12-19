@@ -12,18 +12,21 @@ yt-dlp can (with browser impersonation), and only when that doesn't work (a priv
 the website's media info API, then the app's.
 """
 
+import uuid
+
 from yt_dlp.extractor.instagram import InstagramIE, _id_to_pk
 from yt_dlp.networking.exceptions import HTTPError
-from yt_dlp.utils import ExtractorError, traverse_obj
+from yt_dlp.utils import ExtractorError, filter_dict, traverse_obj
 from yt_dlp.utils.networking import random_user_agent
 
 
 class YTindirInstagramIE(InstagramIE, plugin_name='ytindir'):
-    _APP_API = 'https://i.instagram.com/api/v1'
     _IOS_APP_ID = '124024574287414'
     _IOS_USER_AGENT = (
         'Instagram 361.0.0.35.82 (iPhone14,5; iOS 17_6; en_US; en; '
         'scale=3.00; 1170x2532; 674117118)')
+    # the app API answers a website login only on www.instagram.com, asked as the iPhone app
+    _APP_API_WWW = 'https://www.instagram.com/api/v1'
 
     def _instagram_cookies(self):
         return [c for c in self.cookiejar if 'instagram.com' in (c.domain or '')]
@@ -54,20 +57,75 @@ class YTindirInstagramIE(InstagramIE, plugin_name='ytindir'):
                 self.cookiejar.set_cookie(c)
 
     def _app_media_info(self, video_id):
-        # cookies saved by a browser can belong to www.instagram.com only: the app API needs them too
-        for name, morsel in self._get_cookies('https://www.instagram.com/').items():
-            self._set_cookie('.instagram.com', name, morsel.value)
+        # as the iPhone app on www.instagram.com (see _app_api_extract)
         return traverse_obj(self._download_json(
-            f'{self._APP_API}/media/{_id_to_pk(video_id)}/info/', video_id,
-            'Downloading video info (app)', headers={
-                'User-Agent': self._IOS_USER_AGENT,
-                'X-IG-App-ID': self._IOS_APP_ID,
-                'Accept': '*/*',
-            }), ('items', 0, {dict}))
+            f'{self._APP_API_WWW}/media/{_id_to_pk(video_id)}/info/', video_id,
+            'Downloading video info (app)', headers=self._ios_app_headers(True)), ('items', 0, {dict}))
+
+    def _ios_app_headers(self, full):
+        """
+        The headers of the iPhone app. [full] adds what the app itself sends (its capabilities,
+        device and session ids, the account's ids and CSRF token from the cookies), without the
+        website's Origin: a website login read as the app is answered "something went wrong"
+        when it looks like neither.
+        """
+        headers = {'User-Agent': self._IOS_USER_AGENT, 'X-IG-App-ID': self._IOS_APP_ID, 'Accept': '*/*'}
+        if not full:
+            return headers
+        cookies = self._get_cookies('https://www.instagram.com/')
+
+        def cookie(name):
+            return cookies[name].value if name in cookies else None
+
+        return filter_dict({
+            **headers,
+            'Accept-Language': 'en-US',
+            'X-Ads-Opt-Out': '1',
+            'X-Bloks-Is-Panorama-Enabled': 'true',
+            'X-FB-Connection-Type': 'wifi',
+            'X-FB-HTTP-Engine': 'Liger',
+            'X-IG-App-Locale': 'en_US',
+            'X-IG-Device-Locale': 'en_US',
+            'X-IG-Mapped-Locale': 'en_US',
+            'X-IG-Capabilities': '36r/F/8=',
+            'X-IG-Connection-Type': 'WiFi',
+            'X-IG-Bandwidth-Speed-KBPS': '0.000',
+            'X-IG-Timezone-Offset': '0',
+            'X-IG-WWW-Claim': '0',
+            'X-Pigeon-Session-Id': str(uuid.uuid4()),
+            'X-Tigon-Is-Retry': 'False',
+            'X-Whatsapp': '0',
+            'X-CSRFToken': cookie('csrftoken'),
+            'X-MID': cookie('mid'),
+            'X-IG-Device-ID': cookie('ig_did'),
+            'X-IG-Family-Device-ID': cookie('ig_did'),
+            'IG-Intended-User-Id': cookie('ds_user_id'),
+            'IG-U-DS-User-ID': cookie('ds_user_id'),
+        })
+
+    def _app_api_extract(self, url):
+        """
+        The post from the app's API (YTindir's app audio): one request, as the iPhone app on
+        www.instagram.com, the only way that answers a website login. On i.instagram.com (also with
+        a newer iPhone app or the Android app) it answers "We're sorry, but something went wrong".
+        """
+        video_id = self._match_valid_url(url).group('id')
+        data = self._download_json(
+            f'{self._APP_API_WWW}/media/{_id_to_pk(video_id)}/info/', video_id,
+            'Downloading video info (app)', headers=self._ios_app_headers(True))
+        item = traverse_obj(data, ('items', 0, {dict}))
+        if not item:
+            answer = ', '.join(f'{k}={str(v)[:60]}' for k, v in (data or {}).items() if k != 'items') or 'nothing'
+            raise ExtractorError(f'The app API gave no post ({answer})', expected=True)
+        return self._extract_product(item)
 
     def _real_extract(self, url):
         if not self._is_logged_in:
             return super()._real_extract(url)
+
+        # the app's API (YTindir's app audio): its own answer, with what went wrong when it fails
+        if not self._is_web_app:
+            return self._app_api_extract(url)
 
         # (with app_id=ios the app's own answer is what's wanted: YTindir's app audio)
         # yt-dlp reads a post logged out only with browser impersonation (curl_cffi), which the

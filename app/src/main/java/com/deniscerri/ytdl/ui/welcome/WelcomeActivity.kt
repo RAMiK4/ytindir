@@ -34,6 +34,12 @@ class WelcomeActivity : AppCompatActivity() {
 
     private val preferences: SharedPreferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
 
+    // YTindir: the app's light/dark mode before AppCompat attaches the screen (see ThemeUtil.applyNightModeSetting)
+    override fun attachBaseContext(newBase: android.content.Context) {
+        ThemeUtil.applyNightModeSetting(newBase)
+        super.attachBaseContext(newBase)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeUtil.updateTheme(this)
         window.navigationBarColor = SurfaceColors.SURFACE_2.getColor(this)
