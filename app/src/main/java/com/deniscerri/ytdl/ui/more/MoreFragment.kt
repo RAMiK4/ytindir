@@ -1,6 +1,14 @@
 package com.deniscerri.ytdl.ui.more
 
 import android.content.Intent
+import android.graphics.drawable.LayerDrawable
+import androidx.core.content.ContextCompat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import androidx.core.view.children
+import androidx.core.widget.TextViewCompat
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -65,8 +73,11 @@ class MoreFragment : Fragment() {
         terminateApp = view.findViewById(R.id.terminate)
         settings = view.findViewById(R.id.settings)
 
-        view.findViewById<TextView>(R.id.app_title).text = ThemeUtil.getStyledAppName(requireContext())
-        view.findViewById<TextView>(R.id.app_version).text = "${getString(R.string.version)} ${BuildConfig.VERSION_NAME}"
+        val title = view.findViewById<TextView>(R.id.app_title)
+        title.text = ThemeUtil.getStyledAppName(requireContext(), withMark = false)
+        view.findViewById<TextView>(R.id.app_version).text = "v${BuildConfig.VERSION_NAME}"
+        fitLogoToIcon(view, title)
+        if (ThemeUtil.isModern(requireContext())) styleModernRows(view)
 
         var showingTerminal = false
         var showingDownloads = false
@@ -131,6 +142,102 @@ class MoreFragment : Fragment() {
             startActivity(intent)
         }
 
+    }
+
+    /**
+     * YTindir: the logo and the version under it stay within the icon's height: the logo's capitals a little
+     * over half of it (never larger than the home screen's logo), starting level with the icon's top, and the
+     * version's figures ending level with its bottom. The empty room of the logo's line (above the capitals, under the baseline, and its glow's room on
+     * each side in the dark theme) is taken back with negative margins; nothing around it cuts the glow.
+     */
+    private fun fitLogoToIcon(root: View, title: TextView) {
+        val context = requireContext()
+        val density = resources.displayMetrics.density
+        val icon = root.findViewById<View>(R.id.app_icon)
+        val column = root.findViewById<ViewGroup>(R.id.app_title_column)
+        val version = root.findViewById<TextView>(R.id.app_version)
+        (column.parent as? ViewGroup)?.apply { clipChildren = false; clipToPadding = false }
+        column.clipChildren = false
+        column.clipToPadding = false
+
+        val iconHeight = icon.layoutParams.height
+        val inset = (2 * density).toInt()
+        val minGap = (6 * density).toInt()
+        val regular = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.oswald_regular) }.getOrNull()
+        val versionCap = com.deniscerri.ytdl.util.LogoSpan.capHeight(regular, version.textSize).toInt()
+        val probe = com.deniscerri.ytdl.util.LogoSpan.capHeight(ThemeUtil.getDisplayTypeface(context), 100f)
+        // never larger than the logo on the home screen (its toolbar title, 30sp)
+        val homeSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 30f, resources.displayMetrics)
+        val homeCap = (probe * homeSize / 100f).toInt()
+        // the capitals a little over half the icon, less if a large font leaves the version no room
+        val cap = minOf((iconHeight * 0.56f).toInt(), iconHeight - 2 * inset - minGap - versionCap, homeCap)
+            .coerceAtLeast((16 * density).toInt())
+        // the text size whose capitals are [cap] high
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 100f * cap / probe)
+        title.text = ThemeUtil.getStyledAppName(context, withMark = false)
+
+        title.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        version.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val above = title.baseline - cap
+        val below = title.measuredHeight - title.baseline
+        val glowPad = ThemeUtil.logoGlowPad(context, title.textSize)
+        (column.layoutParams as ViewGroup.MarginLayoutParams).marginStart = (16 * density).toInt()
+        (title.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            topMargin = inset - above
+            marginStart = -glowPad
+        }
+        // the version's baseline on the icon's bottom edge (less the inset)
+        val versionTop = iconHeight - inset - version.baseline
+        (version.layoutParams as ViewGroup.MarginLayoutParams).topMargin = versionTop - (inset + cap + below)
+        // the column is as tall as the icon; its children are placed from its top
+        column.layoutParams.height = iconHeight
+    }
+
+    /**
+     * YTindir Modern: the rows like the settings rows: each icon in a round glass circle and the text in the
+     * glass colours, on cards raised off the background (the 12% grey, white in the light theme) with a
+     * fine glass edge, split by lines of the background's own colour.
+     */
+    private fun styleModernRows(root: View) {
+        val context = requireContext()
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val background = MaterialColors.getColor(root, android.R.attr.colorBackground)
+        val text = ContextCompat.getColor(context, R.color.glass_text)
+        val error = MaterialColors.getColor(root, androidx.appcompat.R.attr.colorError)
+
+        listOf(downloads, downloadQueue, cookies, logs, terminal, settings, terminateApp).forEach { row ->
+            val icon = row.compoundDrawablesRelative[0]?.mutate() ?: return@forEach
+            val tint = if (row === terminateApp) error else text
+            // a colour filter: the TextView clears the tint of its drawables (and their layers') itself
+            icon.colorFilter = PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN)
+            val circle = ContextCompat.getDrawable(context, R.drawable.bg_glass_circle)!!.mutate()
+            val layers = LayerDrawable(arrayOf(circle, icon)).apply {
+                setLayerInset(1, dp(9), dp(9), dp(9), dp(9))
+            }
+            layers.setBounds(0, 0, dp(40), dp(40))
+            TextViewCompat.setCompoundDrawableTintList(row, null)
+            row.setCompoundDrawablesRelative(layers, null, null, null)
+            row.compoundDrawablePadding = dp(16)
+            row.minHeight = dp(64)
+            row.setPaddingRelative(dp(16), dp(8), dp(16), dp(8))
+            row.setTextColor(if (row === terminateApp) error else text)
+        }
+
+        fun style(group: ViewGroup) {
+            (group.parent as? MaterialCardView)?.apply {
+                setCardBackgroundColor(ContextCompat.getColor(context, R.color.ytindir_card_raised))
+                strokeColor = ContextCompat.getColor(context, R.color.glass_stroke)
+                strokeWidth = dp(1)
+            }
+            group.children.filter { it !is TextView }.forEach { divider ->
+                divider.setBackgroundColor(background)
+                divider.alpha = 1f
+                (divider.layoutParams as ViewGroup.MarginLayoutParams).marginStart = dp(16 + 40 + 16)
+            }
+        }
+        style(downloads.parent as ViewGroup)
+        style(settings.parent as ViewGroup)
     }
 
     fun showTerminateConfirmationDialog(skipPreference: Boolean = false) {

@@ -122,7 +122,7 @@ object ProcessingSettingsModule : SettingModule {
                     val entryValues = context.resources.getStringArray(R.array.audio_bitrate_values)
 
                     summary = if (currentValue.isNotBlank()) {
-                        entries[entryValues.indexOf(currentValue)]
+                        (entries.getOrNull(entryValues.indexOf(currentValue)) ?: currentValue)
                     }else {
                         context.getString(R.string.defaultValue)
                     }
@@ -135,7 +135,7 @@ object ProcessingSettingsModule : SettingModule {
                             }
 
                             summary = if (it.isNotBlank()) {
-                                entries[entryValues.indexOf(it)]
+                                (entries.getOrNull(entryValues.indexOf(it)) ?: it)
                             }else {
                                 context.getString(R.string.defaultValue)
                             }

@@ -3,9 +3,6 @@ package com.deniscerri.ytdl.util
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.res.ColorStateList
-import android.graphics.RenderEffect
-import android.graphics.Shader
-import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -13,7 +10,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.ScrollView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.graphics.ColorUtils
@@ -31,9 +27,6 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.CornerFamily
 import com.google.android.material.shape.MaterialShapeDrawable
-import com.squareup.picasso.Callback
-import com.squareup.picasso.Picasso
-import jp.wasabeef.picasso.transformations.BlurTransformation
 
 /**
  * YTindir UI helpers.
@@ -198,64 +191,47 @@ object FloatingNavUtil {
     }
 
     /**
-     * Download card: the video's cover, heavily blurred, fills the screen behind the sheet,
-     * and the sheet itself gets rounder top corners and a slightly see-through surface.
+     * The glass card's sheet: its own colour and rounder top corners, flat. [content] gets the card's
+     * background ([GlassBackdrop]: the colour, the corners and the cover glowing behind the top), returned
+     * so the cover can be put in it.
      */
-    fun styleDownloadSheet(dialog: Dialog, sheet: View?, imageUrl: String) {
-        runCatching {
-            sheet?.let {
-                val bg = it.background as? MaterialShapeDrawable
-                if (bg != null) {
-                    val r = dp(it.context, 32).toFloat()
-                    bg.shapeAppearanceModel = bg.shapeAppearanceModel.toBuilder()
-                        .setTopLeftCorner(CornerFamily.ROUNDED, r)
-                        .setTopRightCorner(CornerFamily.ROUNDED, r)
-                        .build()
-                    val surface = MaterialColors.getColor(it, com.google.android.material.R.attr.colorSurfaceContainerLow)
-                    bg.fillColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(surface, 0xEB))
-                }
-            }
-        }
-
-        if (imageUrl.isBlank()) return
-        runCatching {
-            val container = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.container) ?: return
-            if (container.findViewWithTag<View>(BACKDROP_TAG) != null) return
-            val context = dialog.context
-
-            val image = ImageView(context).apply {
-                tag = BACKDROP_TAG
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                alpha = 0f
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            val scrim = View(context).apply {
-                setBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.ytindr_backdrop_scrim))
-                alpha = 0f
-            }
-            container.addView(image, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            container.addView(scrim, 1, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-            val request = Picasso.get().load(imageUrl).resize(240, 0).onlyScaleDown()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                image.setRenderEffect(RenderEffect.createBlurEffect(70f, 70f, Shader.TileMode.CLAMP))
-            } else {
-                request.transform(BlurTransformation(context, 25, 3))
-            }
-            request.into(image, object : Callback {
-                override fun onSuccess() {
-                    image.animate().alpha(1f).setDuration(260).start()
-                    scrim.animate().alpha(1f).setDuration(260).start()
-                }
-                override fun onError(e: Exception?) {
-                    container.removeView(image)
-                    container.removeView(scrim)
-                }
-            })
-        }
+    fun styleGlassSheet(sheet: View?, content: View): GlassBackdrop {
+        styleGlassPanel(sheet)
+        val backdrop = content.background as? GlassBackdrop ?: GlassBackdrop(content.context)
+        content.background = backdrop
+        return backdrop
     }
 
-    private const val BACKDROP_TAG = "ytindr_backdrop"
+    /**
+     * A panel that opens from the glass card (All formats, Cut, Lyrics...): the card's colour, its 28dp
+     * top corners, no shadow tint, and the navigation bar in the same colour.
+     */
+    fun styleGlassPanel(sheet: View?, dialog: Dialog? = null) {
+        val context = sheet?.context ?: return
+        val radius = dp(context, 28).toFloat()
+        val color = androidx.core.content.ContextCompat.getColor(context, R.color.glass_sheet_bg)
+        runCatching {
+            val bg = sheet.background as? MaterialShapeDrawable
+            if (bg != null) {
+                bg.shapeAppearanceModel = bg.shapeAppearanceModel.toBuilder()
+                    .setTopLeftCorner(CornerFamily.ROUNDED, radius)
+                    .setTopRightCorner(CornerFamily.ROUNDED, radius)
+                    .build()
+                bg.fillColor = ColorStateList.valueOf(color)
+                bg.elevation = 0f
+            } else {
+                sheet.backgroundTintList = ColorStateList.valueOf(color)
+            }
+        }
+        dialog?.window?.navigationBarColor = color
+        // under the app's top bar, as the download card
+        runCatching {
+            val activity = dialog?.ownerActivity ?: return@runCatching
+            val behavior = com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheet)
+            behavior.maxHeight = glassSheetMaxHeight(activity)
+            sheet.requestLayout()
+        }
+    }
 
     /**
      * Creating the first WebView of the process resets the resources' configuration
@@ -334,4 +310,19 @@ object FloatingNavUtil {
 
     private fun dp(context: android.content.Context, value: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), context.resources.displayMetrics).toInt()
+
+    /**
+     * YTindir: the tallest a glass card gets: the screen without the status bar and the app's top bar
+     * (its logo stays in sight over the card)
+     */
+    fun glassSheetMaxHeight(activity: android.app.Activity): Int {
+        val density = activity.resources.displayMetrics.density
+        val window = activity.window.decorView
+        val insets = androidx.core.view.ViewCompat.getRootWindowInsets(window)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        val screen = window.height.takeIf { it > 0 } ?: activity.resources.displayMetrics.heightPixels
+        val top = insets?.top ?: (24 * density).toInt()
+        val bottom = insets?.bottom ?: 0
+        return (screen - top - bottom - (72 * density).toInt()).coerceAtLeast((320 * density).toInt())
+    }
 }

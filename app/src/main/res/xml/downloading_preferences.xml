@@ -20,6 +20,16 @@
             app:summary="@string/download_card_summary"
             app:title="@string/show_download_card" />
 
+        <!-- YTindir: the download card with or without the video's cover -->
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preferece_material_switch"
+            app:defaultValue="true"
+            android:icon="@drawable/ic_image"
+            android:key="download_card_cover"
+            android:dependency="download_card"
+            app:summary="@string/download_card_show_cover_summary"
+            app:title="@string/download_card_show_cover" />
+
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preferece_material_switch"
             app:defaultValue="false"

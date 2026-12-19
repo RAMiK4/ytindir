@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- YTindir: sade "Daha fazla" ekranı - logo başlığı ve yuvarlak köşeli gruplar -->
+<!-- YTindir: the More screen: the logo lockup, then the groups in the settings rows' style -->
 <androidx.core.widget.NestedScrollView xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -12,23 +12,26 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <!-- YTindir: the icon and the logo as one lockup: the logo no larger than the home screen's title,
+             the version under it in the logo's font, both within the icon's height and lined up on the left -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="20dp"
-            android:paddingTop="28dp"
+            android:paddingTop="24dp"
             android:paddingBottom="24dp">
 
             <ImageView
                 android:id="@+id/app_icon"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_app_icon" />
 
             <LinearLayout
+                android:id="@+id/app_title_column"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -39,17 +42,20 @@
                     android:id="@+id/app_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
                     android:text="@string/app_name"
                     android:textColor="?attr/colorOnSurface"
-                    android:textSize="24sp" />
+                    android:textSize="36sp" />
 
                 <TextView
                     android:id="@+id/app_version"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp" />
+                    android:fontFamily="@font/oswald_regular"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.04"
+                    android:textColor="@color/glass_text_muted"
+                    android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
 

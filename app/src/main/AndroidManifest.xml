@@ -71,6 +71,16 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
         </activity>
+        <!-- YTindir: the result card's player in full screen; it turns by itself, so it isn't rebuilt -->
+        <activity
+            android:name=".ui.downloadcard.FullscreenPlayerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|locale|density"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:resizeableActivity="true"
+            android:screenOrientation="sensorLandscape"
+            android:supportsPictureInPicture="false"
+            android:theme="@style/BaseTheme" />
         <activity
             android:name=".receiver.ShareActivity"
             android:configChanges="smallestScreenSize|layoutDirection|locale|orientation|screenSize"

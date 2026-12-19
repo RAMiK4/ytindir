@@ -31,9 +31,9 @@
             android:entries="@array/ytindr_accents"
             android:entryValues="@array/ytindr_accents_values"
             android:icon="@drawable/baseline_color_lens_24"
-            app:defaultValue="ytindr"
+            app:defaultValue="modern"
             app:key="theme_accent"
-            app:summary="@string/ytindr_tone"
+            app:summary="@string/accent_modern"
             app:title="@string/accents" />
 
         <SwitchPreferenceCompat

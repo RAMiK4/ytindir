@@ -780,7 +780,7 @@
     <string name="format_group_original">%1$s • Áudio original</string>
     <string name="format_group_dubbed">%1$s • Áudio dublado (%2$d)</string>
     <string name="youtube_quick_format_list">Menu de download rápido do YouTube</string>
-    <string name="youtube_quick_format_list_summary">Tocar na qualidade no cartão de download abre uma lista curta como o menu de download do YouTube. Desativado: abre a lista de todos os formatos</string>
+    <string name="youtube_quick_format_list_summary">Um link do YouTube abre primeiro numa lista curta como o menu de download do YouTube; Todas as opções mostra o cartão de download. Desativado: o cartão de download abre direto</string>
     <string name="quick_pick_opens_card">A escolha abre o cartão de download</string>
     <string name="quick_pick_opens_card_summary">Tocar em uma qualidade ou formato na lista rápida volta ao cartão de download para mudar mais coisas. Desativado: fica marcado e Baixar na lista inicia o download</string>
     <string name="quick_hint_best_quality">Melhor qualidade</string>
@@ -788,13 +788,20 @@
     <string name="quick_hint_recommended">Recomendado</string>
     <string name="quick_hint_smaller_file">Arquivo menor</string>
     <string name="quick_source_audio">Áudio da fonte</string>
+    <string name="quick_instagram_app_audio">Áudio de alta qualidade</string>
     <string name="quick_original_size">Tamanho original</string>
     <string name="quick_thumbnail_saved">Miniatura salva</string>
     <string name="powered_by">Com a tecnologia de</string>
     <string name="discard_card_title">Fechar o cartão de download?</string>
     <string name="discard_card_message">Os cortes e o recorte definidos aqui serão perdidos.</string>
+    <string name="discard_card_message_nothing">Nada foi baixado ainda.</string>
     <string name="discard_card_close">Fechar</string>
     <string name="discard_card_keep">Continuar editando</string>
+    <string name="discard_cut_title">Sair sem cortar?</string>
+    <string name="discard_cut_message">O início e o fim que você escolheu ainda não foram cortados. Toque em Cortar para mantê-los.</string>
+    <string name="clear_search">Limpar</string>
+    <string name="download_card_show_cover">Capa no cartão de download</string>
+    <string name="download_card_show_cover_summary">Mostra a capa do vídeo no cartão de download. Desativado, o cartão abre apenas com o título e as opções</string>
     <string name="quick_hint_data_saver">Economia de dados</string>
     <string name="h264_conversion">Converter para H.264</string>
     <string name="h264_conversion_summary">Para celulares, TVs e editores antigos que não reproduzem VP9, AV1 ou HEVC</string>
@@ -817,4 +824,24 @@
     <string name="reset_to_defaults">Restaurar configurações padrão</string>
     <string name="reset_to_defaults_summary">Todas as configurações voltam a como começa uma instalação nova</string>
     <string name="reset_to_defaults_confirm">Todas as configurações voltarão ao padrão. As pastas, seus modelos de nome e as fontes do yt-dlp são mantidos. Continuar?</string>
+    <!-- YTindir: the download card (glass) -->
+    <string name="download_card_subtitles">Legendas</string>
+    <string name="download_card_cover">Capa</string>
+    <string name="download_card_lyrics">Letra</string>
+    <string name="download_card_audio_codec">áudio %1$s</string>
+    <string name="download_card_no_audio">Sem áudio</string>
+    <string name="download_card_title_author">Título e autor</string>
+    <string name="download_card_best">Melhor</string>
+    <string name="download_card_recode">Recodificar</string>
+    <string name="download_card_live">Ao vivo</string>
+    <string name="download_card_sponsor">Sponsor</string>
+    <string name="download_card_commands">Comandos</string>
+    <string name="download_card_incognito">Anônimo</string>
+    <string name="download_card_videos">Vídeos</string>
+    <string name="accent_modern">Moderno</string>
+    <string name="accent_modern_red">Moderno Vermelho</string>
+    <string name="accent_classic">Clássico</string>
+    <string name="download_card_container_locked">Cortar a imagem e o modo de compatibilidade fixam o tipo de arquivo</string>
+    <string name="download_card_no_space">Espaço insuficiente · %1$s livres</string>
+    <string name="player_unavailable">Este vídeo não pode ser reproduzido aqui</string>
 </resources>

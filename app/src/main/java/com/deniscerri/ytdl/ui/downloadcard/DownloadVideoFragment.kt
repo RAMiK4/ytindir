@@ -15,6 +15,7 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +43,7 @@ import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.FormatUtil
 import com.deniscerri.ytdl.util.QuickFormats
 import com.deniscerri.ytdl.util.QuickPick
+import com.deniscerri.ytdl.util.Subtitles
 import com.deniscerri.ytdl.util.UiUtil
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
@@ -59,7 +61,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 
-class DownloadVideoFragment(private var resultItem: ResultItem? = null, private var currentDownloadItem: DownloadItem? = null, private var url: String = "", private var nonSpecific: Boolean = false) : Fragment(), GUISync {
+class DownloadVideoFragment(private var resultItem: ResultItem? = null, private var currentDownloadItem: DownloadItem? = null, private var url: String = "", private var nonSpecific: Boolean = false) : Fragment(), GUISync, GlassContainerHost {
     private var fragmentView: View? = null
     private var activity: Activity? = null
     private lateinit var downloadViewModel : DownloadViewModel
@@ -82,6 +84,10 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
     // YTindir: a quick choice made before the formats were read, made again on the real ones when they arrive
     private var pendingQuickPick: QuickPick? = null
     private var disabledCropClicked: Boolean = false
+    // YTindir: the card's round option buttons, the file type button's choice and the quick choices' listener
+    private var glassToggles: List<Pair<View, GlassCard.Toggle>> = listOf()
+    private var containerPick: ((Int) -> Unit)? = null
+    private var quickPickJob: kotlinx.coroutines.Job? = null
 
 
     @SuppressLint("RestrictedApi")
@@ -101,6 +107,10 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
         genericAudioFormats = formatUtil.getGenericAudioFormats(requireContext().resources)
         preferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
         shownFields = preferences.getStringSet("modify_download_card", requireContext().resources.getStringArray(R.array.modify_download_card_values).toSet())!!.toList()
+        // YTindir: the incognito button of the option row follows the card's incognito
+        viewLifecycleOwner.lifecycleScope.launch {
+            formatViewModel.cardIncognito.collect { refreshToggles() }
+        }
         return fragmentView
     }
 
@@ -223,6 +233,11 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                     File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
                 freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
                 if (free == "?") freeSpace.visibility = View.GONE
+                // YTindir: the folder under the options, with a pencil; a tap picks another folder
+                view.findViewById<TextView>(R.id.folder_line).apply {
+                    text = GlassCard.folderLine(downloadItem.downloadPath)
+                    setOnClickListener { saveDir.editText?.performClick() }
+                }
 
 
                 var formats = mutableListOf<Format>()
@@ -283,7 +298,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                     chosenAudioFormats,
                     showSize = downloadItem.downloadSections.isEmpty()
                 )
-                formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+                onFormatChanged(filesize)
 
                 val listener = object : OnFormatClickListener {
                     override fun onFormatClick(formatTuple: FormatTuple) {
@@ -300,7 +315,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             if(downloadItem.videoPreferences.removeAudio) listOf() else formatTuple.audioFormats,
                             showSize = downloadItem.downloadSections.isEmpty()
                         )
-                        formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+                        onFormatChanged(filesize)
                     }
 
                     override fun onFormatsUpdated(allFormats: List<Format>) {
@@ -325,7 +340,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             if(downloadItem.videoPreferences.removeAudio) listOf() else formats.filter { preferredAudioFormats.contains(it.format_id) },
                             showSize = downloadItem.downloadSections.isEmpty()
                         )
-                        formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+                        onFormatChanged(filesize)
                     }
 
                 }
@@ -336,10 +351,10 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                         bottomSheet.show(parentFragmentManager, "formatSheet")
                     }
                 }
-                formatCard.setOnClickListener{
-                    // YTindir: the list like YouTube's download menu (video qualities, audio only, thumbnail),
-                    // for YouTube links for now (unless turned off in the settings); other sites keep the full list,
-                    // and so does a card the user came to with All options in the quick list
+                // YTindir: the list like YouTube's download menu (video qualities, audio only, thumbnail),
+                // for YouTube links (unless turned off in the settings); other sites keep the full list,
+                // and so does a card the user came to with All options in the quick list
+                fun openQuickOrFullList() {
                     val quickList = PreferenceManager.getDefaultSharedPreferences(requireContext())
                         .getBoolean("youtube_quick_format_list", true)
                     if (!nonSpecific && quickList && downloadItem.url.isYoutubeURL() && !formatViewModel.quickListSkipped.value) {
@@ -352,9 +367,19 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                         showFormatSheet()
                     }
                 }
+                formatCard.setOnClickListener { openQuickOrFullList() }
 
-                // YTindir: a video choice from the quick list, made here or in the audio tab
-                launch {
+                // YTindir: a new YouTube download opens with the quick list over the card (once; the data
+                // arriving runs this again with "updated")
+                if (savedInstanceState?.containsKey("updated") != true && formatViewModel.quickAutoOpen.value == DownloadType.video) {
+                    formatViewModel.quickAutoOpen.value = null
+                    view.post { if (isAdded && this@DownloadVideoFragment::downloadItem.isInitialized) openQuickOrFullList() }
+                }
+
+                // YTindir: a video choice from a capsule or the quick list (one listener: the data arriving
+                // runs this again)
+                quickPickJob?.cancel()
+                quickPickJob = launch {
                     formatViewModel.quickPick.collect { picked ->
                         if (picked == null || picked.type != DownloadType.video) return@collect
                         formatViewModel.quickPick.value = null
@@ -379,15 +404,18 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                 }
                 formatViewModel.quickItemVersion.value++
 
-                // YTindir: a new YouTube download opens on the quick list
-                if (savedInstanceState?.containsKey("updated") != true && formatViewModel.quickAutoOpen.value == DownloadType.video) {
-                    formatViewModel.quickAutoOpen.value = null
-                    formatCard.post { if (isAdded) formatCard.performClick() }
-                }
-
                 formatCard.setOnLongClickListener {
                     UiUtil.showFormatDetails(downloadItem.format, requireActivity())
                     true
+                }
+                // YTindir: the card shows the qualities itself (capsules); the line under them opens
+                // the full format list, a long tap shows the chosen format's details
+                view.findViewById<TextView>(R.id.format_line).apply {
+                    setOnClickListener { showFormatSheet() }
+                    setOnLongClickListener {
+                        UiUtil.showFormatDetails(downloadItem.format, requireActivity())
+                        true
+                    }
                 }
 
                 container?.isEnabled = !downloadItem.videoPreferences.compatibilityMode
@@ -429,8 +457,17 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                     containerAutoCompleteTextView.setText("mp4",false)
                     downloadItem.container = "mp4"
                 }
+                // YTindir: the file type button next to Download picks from the same list
+                containerPick = { index ->
+                    if (index in containers.indices) {
+                        containerAutoCompleteTextView.onItemClickListener?.onItemClick(null, null, index, 0)
+                        containerAutoCompleteTextView.setText(containers[index], false)
+                        refreshGlass()
+                    }
+                }
                 view.findViewById<LinearLayout>(R.id.adjust).apply {
-                    visibility = if (shownFields.contains("adjust_video")) View.VISIBLE else View.GONE
+                    // YTindir: always: the card's round buttons open these options
+                    visibility = View.VISIBLE
                     if (isVisible){
                         UiUtil.configureVideo(
                             view,
@@ -442,15 +479,19 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             },
                             addChaptersClicked = {
                                 downloadItem.videoPreferences.addChapters = it
+                                refreshToggles()
                             },
                             splitByChaptersClicked = {
                                 downloadItem.videoPreferences.splitByChapters = it
+                                refreshToggles()
                             },
                             embedThumbnailClicked = {
                                 downloadItem.videoPreferences.embedThumbnail = it
+                                refreshToggles()
                             },
                             saveThumbnailClicked = {
                                 downloadItem.SaveThumb = it
+                                refreshToggles()
                             },
                             sponsorBlockItemsSet = { values, checkedItems ->
                                 downloadItem.videoPreferences.sponsorBlockFilters.clear()
@@ -459,6 +500,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                                         downloadItem.videoPreferences.sponsorBlockFilters.add(values[i])
                                     }
                                 }
+                                refreshToggles()
                             },
                             cutClicked = { cutVideoListener ->
                                 if (parentFragmentManager.findFragmentByTag("cutVideoSheet") == null){
@@ -498,7 +540,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                                     else downloadItem.allFormats.filter { f -> downloadItem.videoPreferences.audioFormatIDs.contains(f.format_id) },
                                     showSize = downloadItem.downloadSections.isEmpty()
                                 )
-                                formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+                                onFormatChanged(filesize)
 
                                 if (it.isNotBlank()){
                                     downloadItem.customFileNameTemplate = downloadItem.customFileNameTemplate.applyFilenameTemplateForCuts()
@@ -544,6 +586,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             cropValueChanged = {
                                 downloadItem.videoPreferences.cropValues = it
                                 container.isEnabled = it.isBlank()
+                                refreshGlass()
                                 view.findViewById<Chip>(R.id.recode_video)?.isEnabled = it.isBlank()
                                 if (it.isNotBlank()) {
                                     downloadItem.videoPreferences.recodeVideo = false
@@ -563,9 +606,11 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             },
                             subtitleLanguagesSet = {
                                 downloadItem.videoPreferences.subsLanguages = it
+                                refreshToggles()
                             },
                             removeAudioClicked = {
                                 downloadItem.videoPreferences.removeAudio = it
+                                refreshToggles()
                                 val filesize = UiUtil.populateFormatCard(
                                     requireContext(),
                                     formatCard,
@@ -573,36 +618,40 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                                     if (it) listOf() else downloadItem.allFormats.filter { downloadItem.videoPreferences.audioFormatIDs.contains(it.format_id) },
                                     showSize = downloadItem.downloadSections.isEmpty()
                                 )
-                                formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+                                onFormatChanged(filesize)
                             },
                             recodeVideoClicked = {
                                 downloadItem.videoPreferences.recodeVideo = it
+                                refreshToggles()
                             },
                             compatibilityModeClicked = {
                                 downloadItem.videoPreferences.compatibilityMode = it
                                 container.isEnabled = !it && downloadItem.videoPreferences.cropValues.isBlank()
+                                refreshGlass()
                                 if (it) {
                                     containerAutoCompleteTextView.setText("mp4",false)
                                     downloadItem.container = "mp4"
                                     downloadItem.format = downloadViewModel.getFormat(downloadItem.allFormats, DownloadType.video, downloadItem.url, downloadItemContext = downloadItem)
 
-                                    UiUtil.populateFormatCard(
+                                    onFormatChanged(UiUtil.populateFormatCard(
                                         requireContext(),
                                         formatCard,
                                         downloadItem.format,
                                         chosenAudioFormats,
                                         showSize = downloadItem.downloadSections.isEmpty()
-                                    )
+                                    ))
                                 }
                             },
                             alsoDownloadAsAudioClicked = {
                                 downloadItem.videoPreferences.alsoDownloadAsAudio = it
+                                refreshToggles()
                             },
                             extraCommandsClicked = { returnValue ->
                                 val callback = object : ExtraCommandsListener {
                                     override fun onChangeExtraCommand(c: String) {
                                         downloadItem.extraCommands = c
                                         returnValue(c)
+                                        refreshToggles()
                                     }
                                 }
 
@@ -611,13 +660,17 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             },
                             liveFromStart = {
                                 downloadItem.videoPreferences.liveFromStart = it
+                                refreshToggles()
                             },
                             waitForVideo = { wait, value ->
                                 downloadItem.videoPreferences.waitForVideoMinutes = if (wait) value else 0
+                                refreshToggles()
                             }
                         )
                     }
                 }
+                setupToggles(view)
+                refreshGlass()
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -635,15 +688,6 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
             }
         }
 
-        lifecycleScope.launch {
-            formatViewModel.noFreeSpace.collectLatest {
-                if (it != null) {
-                    val snack = Snackbar.make(view, it, Snackbar.LENGTH_INDEFINITE)
-                    snack.setTextMaxLines(10)
-                    snack.show()
-                }
-            }
-        }
     }
 
     override fun updateTitleAuthor(t: String, a: String){
@@ -685,7 +729,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
             if(downloadItem.videoPreferences.removeAudio) listOf() else listOf(format),
             showSize = downloadItem.downloadSections.isEmpty()
         )
-        formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
+        onFormatChanged(filesize)
     }
 
     private var pathResultLauncher = registerForActivityResult(
@@ -707,8 +751,138 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                 File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
             freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
             if (free == "?") freeSpace.visibility = View.GONE
+            refreshGlass()
 
         }
     }
 
+    /** YTindir: the chosen format or its size changed: the free space check and the card */
+    private fun onFormatChanged(@Suppress("UNUSED_PARAMETER") filesize: Long) {
+        // (the free space warning is on the folder line now, see refreshGlass)
+        refreshGlass()
+    }
+
+    /**
+     * YTindir: the quality capsules, the format line, the round buttons and the buttons at the bottom
+     * (the size on Download, the file type next to it), all from the item as it is now
+     */
+    private fun refreshGlass() {
+        val view = view ?: return
+        if (!this::downloadItem.isInitialized) return
+        val context = context ?: return
+        val item = downloadItem
+        val audio = if (item.videoPreferences.removeAudio) listOf()
+            else item.allFormats.filter { item.videoPreferences.audioFormatIDs.contains(it.format_id) }
+        GlassCard.renderCapsules(view.findViewById(R.id.quality_scroll), view.findViewById(R.id.quality_row), videoCapsules())
+        view.findViewById<TextView>(R.id.format_line).text =
+            GlassCard.formatLines(context, GlassCard.videoFormatParts(context, item, audio))
+        refreshToggles()
+
+        // the size of what downloads: the chosen video stream and its audio
+        val size = if (item.downloadSections.isEmpty() && item.format.filesize > 10L) {
+            item.format.filesize + audio.sumOf { it.filesize.coerceAtLeast(0L) }
+        } else 0L
+        formatViewModel.setSelectedSize(DownloadType.video, size)
+        GlassCard.bindFolderLine(view.findViewById(R.id.folder_line), item.downloadPath, size)
+        val containerField = view.findViewById<TextInputLayout>(R.id.downloadContainer)
+        formatViewModel.setSelectedContainer(DownloadType.video, FormatViewModel.ContainerState(
+            item.container.ifBlank { getString(R.string.defaultValue) }.let { if (it == getString(R.string.defaultValue)) it else it.uppercase() },
+            containerField?.isEnabled != false
+        ))
+    }
+
+    /** YTindir: the file types, from the button next to Download */
+    override fun showContainerMenu(anchor: View) {
+        val view = view ?: return
+        val containerField = view.findViewById<TextInputLayout>(R.id.downloadContainer)
+        if (containerField?.isEnabled == false) {
+            Snackbar.make(anchor, R.string.download_card_container_locked, Snackbar.LENGTH_SHORT).show()
+            return
+        }
+        val containers = requireContext().resources.getStringArray(R.array.video_containers)
+        GlassCard.showContainerMenu(anchor, containers.toList(), downloadItem.container) { containerPick?.invoke(it) }
+    }
+
+    /**
+     * YTindir: one capsule per quality, down to 240p, like the quick list: the link's real formats (H.264 up to
+     * 1080p, AV1 or VP9 above) with their frame rate and size (the chosen format itself for its own quality, so
+     * the capsule and Download say the same), else the qualities yt-dlp picks when the download starts
+     */
+    private fun videoCapsules(): List<GlassCard.Capsule> {
+        val item = downloadItem
+        val chosenHeight = QuickFormats.qualityHeight(item.format)
+        val showSize = item.downloadSections.isEmpty()
+        val real = if (QuickFormats.hasNoRealFormats(item)) listOf() else item.allFormats.toList()
+        val choices = QuickFormats.realVideoChoices(real, lowest = 240)
+        if (choices.isNotEmpty()) {
+            val audioIDs = downloadViewModel.getPreferredAudioFormats(real)
+            val preferredAudio = real.filter { audioIDs.contains(it.format_id) }
+            val chosenAudio = if (item.videoPreferences.removeAudio) listOf()
+                else real.filter { item.videoPreferences.audioFormatIDs.contains(it.format_id) }
+            val chosenIsReal = real.any { it.format_id == item.format.format_id }
+            return choices.map { choice ->
+                val height = QuickFormats.qualityHeight(choice) ?: 0
+                val selected = height == chosenHeight
+                // the chosen quality shows the chosen stream (it may be another codec than the capsule's own)
+                val shown = if (selected && chosenIsReal) item.format else choice
+                val audio = if (selected && chosenIsReal) chosenAudio
+                    else if (item.videoPreferences.removeAudio) listOf() else preferredAudio
+                val size = if (showSize && shown.filesize > 10L) {
+                    GlassCard.sizeLabel(shown.filesize + audio.sumOf { it.filesize.coerceAtLeast(0L) })
+                } else null
+                GlassCard.Capsule(GlassCard.qualityLabel(height), size ?: GlassCard.qualityHint(height), selected,
+                    fps = GlassCard.fpsOf(shown)) {
+                    if (!selected) formatViewModel.quickPick.value = QuickPick(DownloadType.video, choice, preferredAudio)
+                }
+            }
+        }
+        val placeholders = if (!nonSpecific && item.url.isYoutubeURL()) QuickFormats.videoFormats(item.container, lowest = 240)
+            else genericVideoFormats.filter { QuickFormats.heightOf(it) != null }
+        return placeholders.map { format ->
+            val height = QuickFormats.heightOf(format) ?: 0
+            val selected = height == chosenHeight
+            GlassCard.Capsule(GlassCard.qualityLabel(height), GlassCard.qualityHint(height), selected) {
+                if (!selected) formatViewModel.quickPick.value = QuickPick(DownloadType.video, format)
+            }
+        }
+    }
+
+    /**
+     * YTindir: the round option buttons, all in one row that scrolls: Cover, Subtitles, Cut, Crop, Audio,
+     * SponsorBlock and extra commands (when they are on in the settings) click their chips; Incognito is the card's
+     */
+    private fun setupToggles(view: View) {
+        val prefs = { downloadItem.videoPreferences }
+        glassToggles = GlassCard.buildToggles(view, view.findViewById(R.id.toggle_row), listOf(
+            GlassCard.Toggle(R.drawable.ic_image, R.string.download_card_cover, R.id.thumbnail,
+                { downloadItem.SaveThumb || prefs().embedThumbnail }),
+            GlassCard.Toggle(R.drawable.ic_subtitles, R.string.download_card_subtitles, R.id.adjust_subtitles,
+                { Subtitles.isOn(prefs()) }),
+            GlassCard.Toggle(R.drawable.ic_cut, R.string.cut, R.id.cut, { downloadItem.downloadSections.isNotBlank() }),
+            GlassCard.Toggle(R.drawable.ic_crop, R.string.crop, R.id.crop, { prefs().cropValues.isNotBlank() }),
+            GlassCard.Toggle(R.drawable.ic_music, R.string.audio, R.id.adjust_audio,
+                { prefs().removeAudio || prefs().alsoDownloadAsAudio }),
+            GlassCard.Toggle(R.drawable.ic_chapters, R.string.chapters, R.id.chapters,
+                { prefs().addChapters || prefs().splitByChapters }),
+            GlassCard.Toggle(R.drawable.baseline_video_metadata, R.string.download_card_recode, R.id.recode_video,
+                { prefs().recodeVideo || prefs().compatibilityMode }),
+            GlassCard.Toggle(R.drawable.baseline_live_tv_24, R.string.download_card_live, R.id.adjust_live_stream,
+                { prefs().liveFromStart || prefs().waitForVideoMinutes > 0 }),
+            GlassCard.Toggle(R.drawable.ic_money, R.string.download_card_sponsor, R.id.sponsorblock_filters,
+                { prefs().sponsorBlockFilters.any { it.isNotBlank() } }),
+            GlassCard.Toggle(R.drawable.ic_terminal, R.string.download_card_commands, R.id.extra_commands,
+                { downloadItem.extraCommands.isNotBlank() }),
+            GlassCard.Toggle(R.drawable.ic_incognito, R.string.download_card_incognito, null,
+                { formatViewModel.cardIncognito.value }) {
+                formatViewModel.cardIncognito.value = !formatViewModel.cardIncognito.value
+            }
+        ))
+    }
+
+    /** YTindir: green buttons for the options that are on */
+    private fun refreshToggles() {
+        val view = view ?: return
+        if (!this::downloadItem.isInitialized) return
+        GlassCard.refreshToggles(view, glassToggles)
+    }
 }

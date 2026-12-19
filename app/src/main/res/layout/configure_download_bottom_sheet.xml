@@ -1,153 +1,190 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView android:layout_width="match_parent"
-    android:scrollbars="none"
-    android:orientation="vertical"
-    android:layout_height="wrap_content"
-    android:fillViewport="true"
-    app:layout_constraintEnd_toEndOf="parent"
-    app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintTop_toTopOf="parent"
+<!-- YTindir: editing a queued download, in the glass card's look: the title (a tap edits it), the
+     link, the tabs and the tab's page, and the file type and OK buttons kept at the bottom -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+    android:id="@+id/configure_sheet_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/glass_sheet_bg">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:orientation="vertical">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/download_scroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- the handle -->
+                <View
+                    android:layout_width="36dp"
+                    android:layout_height="4dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_glass_handle" />
+
+                <TextView
+                    android:id="@+id/bottom_sheet_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginHorizontal="24dp"
+                    android:layout_marginTop="14dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:text="@string/download"
+                    android:textAppearance="@style/YTindir.Glass.Title"
+                    android:textSize="17sp" />
+
+                <!-- "channel · site 🔗": the site opens the link, the link icon copies it -->
+                <TextView
+                    android:id="@+id/bottom_sheet_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginHorizontal="24dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="4dp"
+                    android:textColor="@color/glass_text_muted"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.tabs.TabLayout
+                    android:id="@+id/download_tablayout"
+                    android:layout_width="280dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_glass_pill"
+                    app:tabGravity="fill"
+                    app:tabIconTint="@color/glass_tab_text"
+                    app:tabIndicator="@drawable/bg_glass_tab_indicator"
+                    app:tabIndicatorAnimationMode="elastic"
+                    app:tabIndicatorColor="@color/glass_selected_bg"
+                    app:tabIndicatorFullWidth="true"
+                    app:tabIndicatorGravity="stretch"
+                    app:tabInlineLabel="true"
+                    app:tabMinWidth="0dp"
+                    app:tabMode="fixed"
+                    app:tabPaddingEnd="4dp"
+                    app:tabPaddingStart="4dp"
+                    app:tabRippleColor="@android:color/transparent"
+                    app:tabSelectedTextColor="@color/glass_selected_text"
+                    app:tabTextAppearance="@style/YTindir.Glass.TabText"
+                    app:tabTextColor="@color/glass_text_muted">
+
+                    <com.google.android.material.tabs.TabItem
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:text="@string/audio" />
+
+                    <com.google.android.material.tabs.TabItem
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:text="@string/video" />
+
+                    <com.google.android.material.tabs.TabItem
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:text="@string/command" />
+
+                </com.google.android.material.tabs.TabLayout>
+
+                <androidx.viewpager2.widget.ViewPager2
+                    android:id="@+id/download_viewpager"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+            </LinearLayout>
+
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- the file type and OK, always in sight -->
+        <LinearLayout
+            android:id="@+id/download_bottom_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingTop="20dp">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="14dp">
 
-            <TextView
-                android:id="@+id/bottom_sheet_title"
+            <!-- the tab's file type (MP4, MP3...): a tap shows the others -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/bottomsheet_container_button"
+                style="@style/YTindir.Glass.RoundButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/download"
-                android:textSize="20sp"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                android:layout_height="56dp"
+                android:layout_marginEnd="10dp"
+                android:minWidth="84dp"
+                android:maxWidth="132dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp"
+                android:contentDescription="@string/container"
+                android:textColor="@color/glass_text"
+                android:textSize="19sp"
+                android:fontFamily="@font/oswald_regular"
+                android:letterSpacing="0.01"
+                android:visibility="gone"
+                app:cornerRadius="28dp"
+                app:icon="@drawable/baseline_expand_more_24"
+                app:iconGravity="textEnd"
+                app:iconPadding="2dp"
+                app:iconSize="20dp" />
 
-
-            <TextView
-                android:id="@+id/bottom_sheet_subtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/configure_download"
-                android:textSize="12sp"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/bottom_sheet_title" />
-
-
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/bottom_sheet_ok"
-                style="@style/Widget.Material3.Button.ElevatedButton.Icon"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:autoLink="all"
-                android:text="@string/ok"
-                android:elevation="0dp"
-                android:stateListAnimator="@null"
-                app:icon="@drawable/ic_check"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/download_tablayout"
-            android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/bg_tab_segment"
-            app:tabGravity="fill"
-            app:tabMode="fixed"
-            app:tabMinWidth="0dp"
-            app:tabInlineLabel="true"
-            app:tabIconTint="@color/ytindr_tab_icon"
-            app:tabIndicator="@drawable/bg_tab_pill"
-            app:tabIndicatorColor="?attr/colorPrimaryContainer"
-            app:tabIndicatorFullWidth="true"
-            app:tabIndicatorGravity="stretch"
-            app:tabIndicatorAnimationMode="elastic"
-            app:tabRippleColor="@android:color/transparent"
-            app:tabSelectedTextColor="?attr/colorOnPrimaryContainer"
-            app:tabTextColor="?attr/colorOnSurfaceVariant"
-            app:tabTextAppearance="@style/YTindir.TabText">
-
-            <com.google.android.material.tabs.TabItem
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:icon="@drawable/ic_music"
-                android:text="@string/audio" />
-
-            <com.google.android.material.tabs.TabItem
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:icon="@drawable/ic_video"
-                android:text="@string/video" />
-
-            <com.google.android.material.tabs.TabItem
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:icon="@drawable/ic_terminal"
-                android:text="@string/command" />
-
-
-        </com.google.android.material.tabs.TabLayout>
-
-        <androidx.viewpager2.widget.ViewPager2
-            android:id="@+id/download_viewpager"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <Button
-                android:id="@+id/bottom_sheet_link"
-                style="@style/Widget.Material3.Button.TextButton.Icon"
+                style="@style/Widget.Material3.Button.Icon"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_margin="10dp"
-                android:singleLine="true"
-                android:text="@string/app_name"
-                android:textAlignment="textStart"
-                android:textSize="15sp"
-                app:icon="@drawable/ic_link"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/bottomsheet_incognito"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                android:layout_height="56dp"
+                android:layout_weight="1"
+                android:elevation="6dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:outlineAmbientShadowColor="?attr/ytindirAccent"
+                android:outlineSpotShadowColor="?attr/ytindirAccent"
+                android:stateListAnimator="@null"
+                android:text="@string/ok"
+                android:textColor="@color/ytindir_dark"
+                android:textSize="19sp"
+                android:paddingStart="16dp"
+                android:paddingEnd="18dp"
+                app:iconPadding="6dp"
+                app:autoSizeTextType="uniform"
+                app:autoSizeMinTextSize="13sp"
+                app:autoSizeMaxTextSize="19sp"
+                android:fontFamily="@font/oswald_regular"
+                android:letterSpacing="0.01"
+                app:backgroundTint="?attr/ytindirAccent"
+                app:cornerRadius="28dp"
+                app:icon="@drawable/ic_check"
+                app:iconGravity="textStart"
+                app:iconSize="22dp"
+                app:iconTint="@color/ytindir_dark"
+                app:rippleColor="#33000000" />
 
-            <Button
-                android:id="@+id/bottomsheet_incognito"
-                style="@style/Widget.Material3.Button.IconButton.Filled"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_margin="10dp"
-                android:contentDescription="@string/incognito"
-                app:icon="@drawable/ic_nightly"
-                android:alpha="0.3"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
+        </LinearLayout>
 
     </LinearLayout>
 
-
-
-</androidx.core.widget.NestedScrollView>
+</FrameLayout>

@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- YTindir: the quick download card's choices: video qualities, audio only and the thumbnail,
-     under the title of what is being downloaded, with a progress bar while its data is read -->
+<!-- YTindir: the YouTube quick download menu (YouTube's download menu in the glass card's look): the title of
+     what is being downloaded, video qualities, audio only and the thumbnail as glass rows, with a progress bar
+     while its data is read, and All options / Download at the bottom -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
+
+    <!-- the glass panels' handle -->
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_glass_handle" />
 
     <TextView
         android:id="@+id/quick_sheet_title"
@@ -13,9 +22,10 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="2"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="12dp"
-        android:textAppearance="?attr/textAppearanceTitleMedium" />
+        android:paddingHorizontal="22dp"
+        android:paddingTop="14dp"
+        android:textAppearance="@style/YTindir.Glass.Title"
+        android:textSize="18sp" />
 
     <TextView
         android:id="@+id/quick_sheet_subtitle"
@@ -23,78 +33,87 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:paddingHorizontal="24dp"
+        android:paddingHorizontal="22dp"
         android:paddingTop="2dp"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant" />
+        android:textColor="@color/glass_text_muted"
+        android:textSize="13sp" />
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/quick_sheet_progress"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="24dp"
+        android:layout_marginHorizontal="22dp"
         android:layout_marginTop="8dp"
         android:indeterminate="true"
         android:visibility="gone"
-        app:trackCornerRadius="2dp" />
+        app:indicatorColor="?attr/ytindirAccent"
+        app:trackColor="@color/glass_fill"
+        app:trackCornerRadius="2dp"
+        app:trackThickness="3dp" />
 
     <!-- weight: a long list scrolls and the buttons under it stay on screen -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:overScrollMode="never">
 
         <LinearLayout
             android:id="@+id/quick_format_list"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="4dp"
+            android:paddingTop="6dp"
             android:paddingBottom="8dp" />
 
     </androidx.core.widget.NestedScrollView>
 
-    <!-- YTindir: All options closes the list and shows the download card with all its settings, Download (on the right) starts the download with the
-         marked choice. Explicit styles: the app's theme draws plain buttons as text buttons -->
+    <!-- YTindir: All options closes the list and shows the download card with all its settings, Download (on
+         the right) starts the download with the marked choice: the glass panels' pill buttons -->
     <LinearLayout
         android:id="@+id/quick_sheet_buttons"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="4dp"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="6dp"
         android:paddingBottom="16dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/quick_sheet_all_formats"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/YTindir.Glass.PillButton"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:paddingHorizontal="10dp"
-            android:maxLines="1"
             android:ellipsize="end"
-            android:textSize="13sp"
+            android:maxLines="1"
+            android:paddingHorizontal="10dp"
             android:text="@string/quick_all_options"
+            android:textSize="14sp"
+            app:cornerRadius="24dp"
             app:icon="@drawable/baseline_settings_suggest_24"
-            app:iconSize="18dp"
-            app:iconPadding="4dp" />
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            app:iconSize="18dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/quick_sheet_download"
-            style="@style/Widget.Material3.Button"
+            style="@style/YTindir.Glass.PillButton.Green"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:paddingHorizontal="10dp"
+            android:ellipsize="end"
             android:maxLines="1"
-            android:textSize="13sp"
+            android:paddingHorizontal="10dp"
             android:text="@string/download"
+            android:textSize="14sp"
+            app:cornerRadius="24dp"
             app:icon="@drawable/baseline_download_24"
-            app:iconSize="18dp"
-            app:iconPadding="4dp" />
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            app:iconSize="18dp" />
 
     </LinearLayout>
 

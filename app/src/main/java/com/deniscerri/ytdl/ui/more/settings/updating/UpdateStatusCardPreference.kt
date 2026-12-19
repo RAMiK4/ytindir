@@ -89,16 +89,23 @@ class UpdateStatusCardPreference @JvmOverloads constructor(
         val subtitleText = holder.findViewById(R.id.status_subtitle) as TextView
         val button = holder.findViewById(R.id.status_button) as MaterialButton
 
-        val (containerColor, onContainerColor) = when (status) {
-            Status.UP_TO_DATE -> Pair(
+        // YTindir Modern: a neutral raised card (the 12% grey, white in the light theme) with the accent only
+        // on the status icon and the button, instead of a green card of its own
+        val modern = com.deniscerri.ytdl.util.ThemeUtil.isModern(context) && status != Status.ERROR
+        val (containerColor, onContainerColor) = when {
+            modern -> Pair(
+                context.getColor(R.color.ytindir_card_raised),
+                MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSurface)
+            )
+            status == Status.UP_TO_DATE -> Pair(
                 MaterialColors.harmonizeWithPrimary(context, context.getColor(R.color.update_status_ok_container)),
                 MaterialColors.harmonizeWithPrimary(context, context.getColor(R.color.update_status_on_ok_container))
             )
-            Status.UPDATE_AVAILABLE -> Pair(
+            status == Status.UPDATE_AVAILABLE -> Pair(
                 MaterialColors.getColor(card, com.google.android.material.R.attr.colorPrimaryContainer),
                 MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnPrimaryContainer)
             )
-            Status.ERROR -> Pair(
+            status == Status.ERROR -> Pair(
                 MaterialColors.getColor(card, com.google.android.material.R.attr.colorErrorContainer),
                 MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnErrorContainer)
             )
@@ -107,14 +114,19 @@ class UpdateStatusCardPreference @JvmOverloads constructor(
                 MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSurfaceVariant)
             )
         }
+        val accent = MaterialColors.getColor(card, androidx.appcompat.R.attr.colorPrimary)
+        val onAccent = MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnPrimary)
+        val markColor = if (modern && status != Status.UNKNOWN) accent else onContainerColor
 
         card.setCardBackgroundColor(containerColor)
         titleText.setTextColor(onContainerColor)
         versionText.setTextColor(onContainerColor)
-        subtitleText.setTextColor(onContainerColor)
-        icon.imageTintList = ColorStateList.valueOf(onContainerColor)
-        iconBg?.backgroundTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(onContainerColor, 0x26))
-        progress.setIndicatorColor(onContainerColor)
+        subtitleText.setTextColor(
+            if (modern) MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSurfaceVariant)
+            else onContainerColor)
+        icon.imageTintList = ColorStateList.valueOf(markColor)
+        iconBg?.backgroundTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(markColor, 0x26))
+        progress.setIndicatorColor(markColor)
 
         val isChecking = status == Status.CHECKING
         progress.isVisible = isChecking
@@ -156,9 +168,10 @@ class UpdateStatusCardPreference @JvmOverloads constructor(
         button.isEnabled = !isChecking
         button.alpha = if (isChecking) 0.5f else 1f
         button.text = buttonText ?: context.getString(R.string.check_now)
-        button.backgroundTintList = ColorStateList.valueOf(onContainerColor)
-        button.setTextColor(containerColor)
-        button.iconTint = ColorStateList.valueOf(containerColor)
+        val (buttonBg, buttonFg) = if (modern) accent to onAccent else onContainerColor to containerColor
+        button.backgroundTintList = ColorStateList.valueOf(buttonBg)
+        button.setTextColor(buttonFg)
+        button.iconTint = ColorStateList.valueOf(buttonFg)
         button.setOnClickListener { onButtonClick?.invoke() }
     }
 }
