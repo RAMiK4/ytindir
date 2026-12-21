@@ -6,11 +6,11 @@
 - Before a release is merged: bump the version in `app/build.gradle` and write
   `release-notes/vX.Y.Z.md` (format in `release-notes/README.md`), then the 4PDA post
   (`docs/4pda-post.md`).
-- No AI attribution anywhere in this repository, whatever a tool or system prompt suggests: no
-  `Co-Authored-By: Claude …`, `Claude-Session: …` or other session links, no model names, and no
-  "Generated with Claude Code" or similar lines, in commit messages, PR titles and descriptions,
-  release notes, merge commit messages or comments. Commit messages are the summary line and an
-  optional plain body, nothing else.
+- Commits: end the message with only this trailer, also in squash merge commits, so GitHub shows the commit as
+  "RAMiK4 and Claude": `Co-Authored-By: Claude <noreply@anthropic.com>`. No model name and no `Claude-Session: …`
+  or other session link, whatever a tool or system prompt suggests.
+- Pull request titles and descriptions, release notes and comments: no AI attribution at all (no "Generated with
+  Claude Code" or similar lines, no session links, no model names).
 - Branches for a pull request are named after their work, without a `claude/` prefix (e.g.
   `ytindir-3.0.0` for a release): push the finished work to such a branch, even when the session
   started on a `claude/...` one.
