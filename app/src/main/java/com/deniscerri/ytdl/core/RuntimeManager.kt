@@ -3,6 +3,8 @@ package com.deniscerri.ytdl.core
 import android.content.Context
 import android.os.Build
 import android.os.Environment
+import android.system.Os
+import android.system.OsConstants
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.core.models.ExecuteException
@@ -145,6 +147,8 @@ object RuntimeManager {
                         nodeLocation,
                     )
 
+                    locations.forEach { removeSystemLibraryAliases(File(it.ldDir, "usr/lib")) }
+
                     // YTindir: newer downloaded packages (Python 3.14.10...) keep their libraries as lib*.so next to
                     // their binary, in the package's own folder. It comes before the folders with the bundled copies.
                     val ldPaths = locations.filter { it.isDownloaded && it.binDir.exists() }
@@ -216,6 +220,24 @@ object RuntimeManager {
                     initInProgress = false
                     initLatch.countDown()
                     updateLatch.countDown()
+                }
+            }
+        }
+    }
+
+    /**
+     * YTindir: packages have links such as liblzma.so -> liblzma.so.5 beside their libraries. Their own programs
+     * ask for the full name (liblzma.so.5), but Android's libraries ask for liblzma.so and then got the package's
+     * copy instead of the system's: Deno 2.9.8 didn't start ("cannot locate symbol Xzs_Construct referenced by
+     * libunwindstack.so"). Only links whose name the system has too are removed, never a library itself.
+     */
+    private fun removeSystemLibraryAliases(libDir: File) {
+        val systemLibDir = File(if (android.os.Process.is64Bit()) "/system/lib64" else "/system/lib")
+        libDir.listFiles()?.forEach { file ->
+            if (!file.name.endsWith(".so")) return@forEach
+            runCatching {
+                if (OsConstants.S_ISLNK(Os.lstat(file.absolutePath).st_mode) && File(systemLibDir, file.name).exists()) {
+                    file.delete()
                 }
             }
         }
