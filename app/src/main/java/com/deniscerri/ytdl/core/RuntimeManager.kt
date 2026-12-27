@@ -145,7 +145,11 @@ object RuntimeManager {
                         nodeLocation,
                     )
 
-                    val ldPaths = mutableListOf<String>()
+                    // YTindir: newer downloaded packages (Python 3.14.10...) keep their libraries as lib*.so next to
+                    // their binary, in the package's own folder. It comes before the folders with the bundled copies.
+                    val ldPaths = locations.filter { it.isDownloaded && it.binDir.exists() }
+                        .map { it.binDir.absolutePath }.toMutableList()
+                    // older packages and the bundled ones carry them in the zip, unpacked to usr/lib
                     locations.forEach {
                         val usrLib = File(it.ldDir, "usr/lib")
                         if (usrLib.exists()) {
@@ -161,11 +165,7 @@ object RuntimeManager {
                     binPaths.add(System.getenv("PATH") ?: "/system/bin")
                     PATH = binPaths.distinct().joinToString(":")
 
-                    val pythonCertFile = if (pythonLocation.isDownloaded) {
-                        File(pythonLocation.ldDir.parentFile, "usr/etc/tls/cert.pem")
-                    } else {
-                        File(pythonLocation.ldDir.absolutePath + "/usr/etc/tls/cert.pem")
-                    }
+                    val pythonCertFile = File(pythonLocation.ldDir, "usr/etc/tls/cert.pem")
                     // YTindir: Python's bundled CA list can be missing or out of date, and it never has the
                     // certificates Android itself trusts (newer roots, ones the user or their network installed).
                     // Without them yt-dlp fails with CERTIFICATE_VERIFY_FAILED, so hand it both lists together.
