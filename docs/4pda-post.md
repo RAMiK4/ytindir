@@ -39,14 +39,14 @@ How to fill it in:
 
 ## 3.1.0
 
-`BUILD` and `SIZE` are filled in from the release once it is built.
+Release `v3.1.0-build183`.
 
 ```
 [size=2][b][color="#00cc66"] YTindir[/color][/size][/b] v3.1.0 ✓
 
 [b]Тип:[/b] Новая версия
 [b]Версия:[/b] 3.1.0
-[b]Краткое описание:[/b] YTindir - загрузчик видео и аудио на базе yt-dlp (build BUILD)
+[b]Краткое описание:[/b] YTindir - загрузчик видео и аудио на базе yt-dlp (build 183)
 
 [spoiler=☑ Что нового »]
 
@@ -75,7 +75,7 @@ How to fill it in:
 ▷ [b][color="#00cc66"]YTindir[/color][/b] v3.1.0 ✓
 
 ▷ [b][color="#00cc66"]YTindir[/color][/b] v3.1.0 (universal) ✓
-[url="https://github.com/RAMiK4/ytindir/releases/download/v3.1.0-buildBUILD/YTindir-v3.1.0_universal.apk"][color="#808080"]YTindir-v3.1.0_universal.apk[/color][/url] (SIZE МБ)
+[url="https://github.com/RAMiK4/ytindir/releases/download/v3.1.0-build183/YTindir-v3.1.0_universal.apk"][color="#808080"]YTindir-v3.1.0_universal.apk[/color][/url] (188 МБ)
 ```
 
 ## Previous: 3.0.0

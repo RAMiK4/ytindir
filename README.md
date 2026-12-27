@@ -29,7 +29,8 @@ YTindir downloads audio, video and images from YouTube, Instagram, TikTok, Faceb
 
 ## ✨ Features
 
-- ⚡ **Quick download list for YouTube**: opens as soon as you share a link, with each quality's badge (8K, 4K, 2K, FHD, HD), frame rate, codec and real file size; pick one and tap **Download**. Also M4A (source audio), MP3 192 kbps and the original thumbnail
+- ⚡ **Instant download card for YouTube**: the cover, title, qualities and real file sizes show almost at once, while the full format list is read in the background
+- 🚀 **Quick download list** for YouTube links shared to YTindir: each quality with its badge (8K, 4K, 2K, FHD, HD), frame rate, codec and file size; pick one and tap **Download**. Also M4A (source audio), MP3 192 kbps and the original thumbnail
 - 📋 **All options** when you want full control: the download card with all its settings, and the full list of every video and audio track, original and dubbed audio grouped apart
 - 📤 **Download from the share menu** of any app, or straight from the download button of **YouTube RLX** and **YT Music RLX**: their quick download menu shows the qualities with file sizes and queues the download in YTindir, and its **All options** opens YTindir's download card
 - ✂️ **Trim and crop**: download only part of a video, or crop it (for example to a square)
@@ -39,10 +40,14 @@ YTindir downloads audio, video and images from YouTube, Instagram, TikTok, Faceb
 - 🎞️ **Compatible video**: VP9, AV1 and HEVC from social media converted to H.264 at near-original quality, for players and editors that need it
 - 🔁 **Self-repair**: yt-dlp updates itself; if a download fails after a website change, YTindir updates yt-dlp and retries on its own. Downloads keep going on slow or unstable networks, and videos in parts download 4 parts at a time
 - 💬 **Clear errors**: each error explains what went wrong and what to do, with one-tap fixes such as retrying without the certificate check
-- 🎤 **Synced lyrics** embedded into audio files, **SponsorBlock**, clean file names and short names like `username_postid` for social media
+- 🎤 **Lyrics** embedded into audio files, line by line or word by word, from LRCLIB, YouTube Music, NetEase and other sources in the order you choose
+- 🏷️ **Tags**: edit album, year, genre, composer and more before the download, or let Autofill find them
+- ⏭️ **SponsorBlock** with a preview of the video as it will be downloaded
+- 📺 **Result card** with its own player and full screen, and one tap to open the video in another player
+- 🗂️ **Handy lists**: search in the download queue, drag to select several items, recent folders, clean file names and short names like `username_postid` for social media
 - 🍪 **Cookies**, **PO token**, proxy and IPv4 options for content that is hard to download
 - 🔄 **In-app updates**, backup and restore, and a terminal for yt-dlp commands
-- 🎨 **YTindir** or **Material You** colours, light and dark themes, pure black for AMOLED screens and a frosted glass navigation bar
+- 🎨 **Glass design** with eight Modern theme colors (green, red, blue, purple, yellow, orange, pink, turquoise), Classic or **Material You**; light and dark themes, pure black for AMOLED screens and a frosted glass navigation bar
 - 🌍 **12 languages**: English, Turkish, Russian, Spanish, Portuguese (Brazil), German, French, Arabic, Indonesian, Chinese (Simplified), Japanese and Korean
 
 ## 📥 Installation

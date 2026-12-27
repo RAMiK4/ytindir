@@ -12,7 +12,7 @@
 
 <p align="center"><a href="README.md">English</a> · <b>Türkçe</b> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a></p>
 
-YTindir; YouTube, Instagram, TikTok, Facebook, VK, X, Reddit, Pinterest ve 1000'den fazla siteden ses, video ve görsel indirir. yt-dlp ve YTDLnis üzerine kuruludur; arayüzü sadeleştirilmiş, görünümü yenilenmiş ve sitelerdeki değişikliklere karşı kendi kendini güncelleyecek şekilde ayarlanmıştır.
+YTindir; YouTube, Instagram, TikTok, Facebook, VK, X, Bilibili, Reddit, Pinterest ve 1000'den fazla siteden ses, video ve görsel indirir. yt-dlp ve YTDLnis üzerine kuruludur; arayüzü sadeleştirilmiş, görünümü yenilenmiş ve sitelerdeki değişikliklere karşı kendi kendini güncelleyecek şekilde ayarlanmıştır.
 
 ## 🎬 İndirme kalitesi
 
@@ -21,7 +21,7 @@ YTindir; YouTube, Instagram, TikTok, Facebook, VK, X, Reddit, Pinterest ve 1000'
 | **YouTube** | 8K 60fps, 4K 60fps, 2K 60fps, 1080p FHD 60fps ve diğer çözünürlükler |
 | **Instagram** | 2K 60fps, 1080p FHD 60fps (gönderi, reels, hikâye) ve diğer çözünürlükler |
 | **TikTok** | 1080p FHD 60fps (kaynak kalitede) ve diğer çözünürlükler |
-| **X (Twitter)** | 2K 60fps, 1080p FHD 60fps ve diğer çözünürlükler |
+| **X (Twitter)** | 4K 60fps, 2K 60fps, 1080p FHD 60fps ve diğer çözünürlükler |
 | **Facebook** | 2K 60fps, 1080p FHD 60fps ve diğer çözünürlükler |
 | **VK** | 2K 60fps, 1080p FHD 60fps ve diğer çözünürlükler |
 | **Reddit** | 1080p FHD (sesli), görseller ve GIF'ler, hesapsız |
@@ -29,9 +29,10 @@ YTindir; YouTube, Instagram, TikTok, Facebook, VK, X, Reddit, Pinterest ve 1000'
 
 ## ✨ Özellikler
 
-- ⚡ **YouTube için hızlı indirme listesi**: bağlantıyı paylaşınca hemen açılır; her kalitenin etiketi (8K, 4K, 2K, FHD, HD), kare hızı, kodeği ve gerçek dosya boyutuyla. Birini seçip **İndir**'e dokunmanız yeterli. M4A (kaynak ses), MP3 192 kbps ve orijinal küçük resim seçenekleri de var
-- 📋 Tam kontrol için **Tüm seçenekler**: tüm ayarlarıyla indirme paneli ve tüm video ve ses parçalarının tam listesi, orijinal ve dublajlı sesler ayrı gruplarda
-- 📤 Herhangi bir uygulamanın **Paylaş menüsünden** ya da doğrudan **YouTube RLX** ve **YT Music RLX**'in indirme düğmesinden indirme: hızlı indirme menüleri kaliteleri dosya boyutlarıyla gösterir ve indirmeyi YTindir'de sıraya alır; **Tüm seçenekler** ise YTindir'in indirme panelini açar
+- ⚡ **YouTube için anında dolan indirme kartı**: kapak, başlık, kaliteler ve gerçek dosya boyutları neredeyse anında görünür, tam format listesi arka planda okunur
+- 🚀 YTindir'e paylaşılan YouTube bağlantıları için **hızlı indirme listesi**: her kalite etiketi (8K, 4K, 2K, FHD, HD), kare hızı, kodeği ve dosya boyutuyla. Birini seçip **İndir**'e dokunmanız yeterli. M4A (kaynak ses), MP3 192 kbps ve orijinal küçük resim seçenekleri de var
+- 📋 Tam kontrol için **Tüm seçenekler**: tüm ayarlarıyla indirme kartı ve tüm video ve ses parçalarının tam listesi, orijinal ve dublajlı sesler ayrı gruplarda
+- 📤 Herhangi bir uygulamanın **Paylaş menüsünden** ya da doğrudan **YouTube RLX** ve **YT Music RLX**'in indirme düğmesinden indirme: hızlı indirme menüleri kaliteleri dosya boyutlarıyla gösterir ve indirmeyi YTindir'de sıraya alır; **Tüm seçenekler** ise YTindir'in indirme kartını açar
 - ✂️ **Kesme ve kırpma**: videonun yalnızca bir bölümünü indirin ya da kırpın (örneğin kare)
 - 🖼️ **Görsel sekmesi**: bir gönderinin tüm görselleri (bütün bir carousel ya da galeri) Instagram, X, Pinterest, Reddit, Tumblr ve daha fazlasından, gallery-dl ile; GIF'ler gerçek .gif dosyası olarak
 - 🔤 Seçtiğiniz dillerde **altyazılar** (varsayılan telefonun dili); bir dilin altyazısı yoksa YouTube'un otomatik çevirisi. Videonun içine, .srt dosyası olarak ya da ikisi birden
@@ -39,10 +40,14 @@ YTindir; YouTube, Instagram, TikTok, Facebook, VK, X, Reddit, Pinterest ve 1000'
 - 🎞️ **Uyumlu video**: sosyal medyadaki VP9, AV1 ve HEVC videolar, gereken oynatıcı ve düzenleyiciler için orijinale yakın kalitede H.264'e dönüştürülür
 - 🔁 **Kendini onarma**: yt-dlp kendini günceller; bir sitedeki değişiklik yüzünden indirme başarısız olursa YTindir yt-dlp'yi güncelleyip kendiliğinden yeniden dener. Yavaş ya da kesik kesik bağlantılarda indirmeler durmadan sürer, parçalı videolar aynı anda 4 parça iner
 - 💬 **Anlaşılır hatalar**: her hata neyin yanlış gittiğini ve ne yapılacağını açıklar; sertifika denetimi olmadan yeniden deneme gibi tek dokunuşluk çözümler sunar
-- 🎤 Ses dosyalarına gömülen **senkron şarkı sözleri**, **SponsorBlock**, temiz dosya adları ve sosyal medya için `kullaniciadi_gonderiid` gibi kısa adlar
+- 🎤 Ses dosyalarına gömülen **şarkı sözleri**, satır satır ya da kelime kelime; LRCLIB, YouTube Music, NetEase ve diğer kaynaklardan, sizin belirlediğiniz sırayla
+- 🏷️ **Etiketler**: albüm, yıl, tür, besteci ve daha fazlasını indirmeden önce düzenleyin ya da Otomatik doldur sizin için bulsun
+- ⏭️ Videonun ineceği hâlini gösteren önizlemesiyle **SponsorBlock**
+- 📺 Kendi oynatıcısı ve tam ekranı olan **sonuç kartı**; videoyu tek dokunuşla başka bir oynatıcıda da açar
+- 🗂️ **Kullanışlı listeler**: indirme kuyruğunda arama, sürükleyerek çoklu seçim, son klasörler, temiz dosya adları ve sosyal medya için `kullaniciadi_gonderiid` gibi kısa adlar
 - 🍪 İndirmesi zor içerikler için **çerezler**, **PO token**, proxy ve IPv4 seçenekleri
 - 🔄 **Uygulama içi güncelleme**, yedekleme ve geri yükleme, yt-dlp komutları için terminal
-- 🎨 **YTindir** ya da **Material You** renkleri, açık ve koyu tema, AMOLED ekranlar için saf siyah ve buzlu cam görünümlü alt menü
+- 🎨 Sekiz Modern tema rengi (yeşil, kırmızı, mavi, mor, sarı, turuncu, pembe, turkuaz), Klasik ya da **Material You** ile **cam tasarım**; açık ve koyu tema, AMOLED ekranlar için saf siyah ve buzlu cam görünümlü alt menü
 - 🌍 **12 dil**: İngilizce, Türkçe, Rusça, İspanyolca, Portekizce (Brezilya), Almanca, Fransızca, Arapça, Endonezce, Çince (Basitleştirilmiş), Japonca ve Korece
 
 ## 📥 Kurulum
