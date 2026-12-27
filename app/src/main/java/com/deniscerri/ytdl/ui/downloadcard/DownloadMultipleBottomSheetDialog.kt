@@ -154,6 +154,8 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
         parentActivity = activity as BaseActivity
 
         dialog.setOnShowListener {
+            // YTindir: shown just as the screen was turned: this one is gone already
+            if (!isAdded) return@setOnShowListener
             behavior = BottomSheetBehavior.from(view.parent as View)
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
@@ -647,6 +649,17 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
                                             val bottomSheetDialog = AddExtraCommandsDialog(null, callback)
                                             bottomSheetDialog.show(parentFragmentManager, "extraCommands")
                                         },
+                                        metadataClicked = { changed ->
+                                            if (parentFragmentManager.findFragmentByTag("metadataSheet") == null) {
+                                                MetadataBottomSheetDialog(
+                                                    items,
+                                                    onChanged = {
+                                                        CoroutineScope(Dispatchers.IO).launch { items.forEach { downloadViewModel.updateDownload(it) } }
+                                                        changed()
+                                                    }
+                                                ).show(parentFragmentManager, "metadataSheet")
+                                            }
+                                        },
                                         lyricsChanged = {
                                             CoroutineScope(Dispatchers.IO).launch { items.forEach { downloadViewModel.updateDownload(it) } }
                                         }
@@ -772,6 +785,17 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
 
                                             val bottomSheetDialog = AddExtraCommandsDialog(null, callback)
                                             bottomSheetDialog.show(parentFragmentManager, "extraCommands")
+                                        },
+                                        metadataClicked = { changed ->
+                                            if (parentFragmentManager.findFragmentByTag("metadataSheet") == null) {
+                                                MetadataBottomSheetDialog(
+                                                    items,
+                                                    onChanged = {
+                                                        CoroutineScope(Dispatchers.IO).launch { items.forEach { downloadViewModel.updateDownload(it) } }
+                                                        changed()
+                                                    }
+                                                ).show(parentFragmentManager, "metadataSheet")
+                                            }
                                         },
                                         waitForVideo = {b, i -> },
                                         liveFromStart = {}

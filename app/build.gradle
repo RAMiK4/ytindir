@@ -10,7 +10,7 @@ plugins {
 
 def properties = new Properties()
 def versionMajor = 3
-def versionMinor = 0
+def versionMinor = 1
 def versionPatch = 0
 def versionBuild = 0 // bump for dogfood builds, public betas, etc.
 //WHEN RELEASING BETA KEEP THE SAME VERSION AS LATEST STABLE, SO USERS CAN DOWNGRADE
@@ -285,6 +285,8 @@ dependencies {
     implementation 'androidx.compose.material3:material3-android:1.4.0'
     implementation "io.noties.markwon:core:4.6.2"
     implementation("com.github.teamnewpipe:newpipeextractor:v0.27.1")
+    // YTindir: the extractor's own JSON library (the same version it brings), to read its answers
+    implementation("com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996")
 
     implementation("commons-io:commons-io:2.5")
     implementation("org.apache.commons:commons-compress:1.12")

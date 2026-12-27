@@ -44,6 +44,7 @@ import com.deniscerri.ytdl.util.FormatUtil
 import com.deniscerri.ytdl.util.QuickFormats
 import com.deniscerri.ytdl.util.QuickPick
 import com.deniscerri.ytdl.util.Subtitles
+import com.deniscerri.ytdl.util.SocialMediaUtil
 import com.deniscerri.ytdl.util.UiUtil
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
@@ -58,6 +59,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.delay
+import com.deniscerri.ytdl.util.extractors.newpipe.YoutubeEarlyInfo
 import java.io.File
 
 
@@ -88,6 +92,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
     private var glassToggles: List<Pair<View, GlassCard.Toggle>> = listOf()
     private var containerPick: ((Int) -> Unit)? = null
     private var quickPickJob: kotlinx.coroutines.Job? = null
+    private var originalJob: kotlinx.coroutines.Job? = null
 
 
     @SuppressLint("RestrictedApi")
@@ -115,23 +120,42 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
     }
 
 
+    /** YTindir: set by the card before [updateUI]: this data is only YouTube's first answer */
+    var dataIsEarly = false
+    // the formats shown now are from that first answer
+    private var formatsAreEarly = false
+    // the user picked a format: later data keeps it (a format picked by the settings is picked again on it)
+    private var formatChosen = false
+    // the title and author of the first answer: still in their fields, they give way to yt-dlp's
+    private var earlyTitle: String? = null
+    private var earlyAuthor: String? = null
+
     @SuppressLint("SetTextI18n")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         lifecycleScope.launch {
+            // the first answer can be faster than the page itself
+            if (savedInstanceState?.containsKey("updated") == true) {
+                withTimeoutOrNull(5000) { while (!this@DownloadVideoFragment::downloadItem.isInitialized) delay(16); true } ?: return@launch
+            }
             downloadItem = withContext(Dispatchers.IO){
                 if (savedInstanceState?.containsKey("updated") == true) {
                     downloadItem.apply {
                         // YTindir: the user's choice stays when the new data still has it (the data and the
                         // formats can arrive one after the other); the preferred format only otherwise
                         val previousFormat = format
-                        val previousAudio = videoPreferences.audioFormatIDs.toList()
+                        val wasEarly = formatsAreEarly
+                        formatsAreEarly = dataIsEarly
+                        val mayKeep = !wasEarly || formatChosen
+                        val previousAudioIDs = videoPreferences.audioFormatIDs.toList()
+                        val previousAudio = videoPreferences.audioFormatIDs.mapNotNull { id -> allFormats.firstOrNull { it.format_id == id } }
                         title = resultItem!!.title
                         author = resultItem!!.author
                         allFormats = resultItem!!.formats.toMutableList()
-                        val kept = allFormats.firstOrNull {
-                            it.format_id == previousFormat.format_id && !previousFormat.format_id.contains("ytdlnisgeneric")
-                        }
+                        val kept = if (!mayKeep) null else YoutubeEarlyInfo.sameStream(previousFormat, wasEarly, allFormats)
+                            // the chosen quality when yt-dlp's list has it in another stream only
+                            ?: if (!wasEarly) null else QuickFormats.realVideoChoices(allFormats, 144)
+                                .firstOrNull { QuickFormats.qualityHeight(it) == QuickFormats.qualityHeight(previousFormat) }
                         format = kept ?: downloadViewModel.getFormat(allFormats, DownloadType.video, url)
                         duration = resultItem!!.duration
                         playlistIndex = resultItem!!.playlistIndex
@@ -141,15 +165,16 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                         website = resultItem!!.website
                         url = resultItem!!.url
                         videoPreferences.apply {
-                            val keepAudio = kept != null && previousAudio.isNotEmpty() &&
-                                previousAudio.all { id -> allFormats.any { it.format_id == id } }
-                            audioFormatIDs = if (keepAudio) ArrayList(previousAudio) else downloadViewModel.getPreferredAudioFormats(allFormats)
+                            val sameAudio = previousAudio.mapNotNull { YoutubeEarlyInfo.sameStream(it, wasEarly, allFormats)?.format_id }
+                            val keepAudio = kept != null && sameAudio.isNotEmpty() && sameAudio.size == previousAudioIDs.size
+                            audioFormatIDs = if (keepAudio) ArrayList(sameAudio) else downloadViewModel.getPreferredAudioFormats(allFormats)
                         }
                     }
                 }else if (currentDownloadItem != null){
                     val string = Gson().toJson(currentDownloadItem, DownloadItem::class.java)
                     Gson().fromJson(string, DownloadItem::class.java)
                 }else{
+                    formatsAreEarly = dataIsEarly
                     downloadViewModel.createDownloadItemFromResult(resultItem, url, DownloadType.video)
                 }
             }
@@ -185,6 +210,15 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                     }
                 })
                 FloatingNavUtil.keepHorizontalDrag(author.editText)
+
+                if (savedInstanceState?.containsKey("updated") == true){
+                    val newTitle = downloadItem.title
+                    val newAuthor = downloadItem.author
+                    if (earlyTitle != null && title.editText?.text.toString() == earlyTitle) title.editText?.setText(newTitle)
+                    if (earlyAuthor != null && author.editText?.text.toString() == earlyAuthor) author.editText?.setText(newAuthor)
+                }
+                earlyTitle = resultItem?.title?.takeIf { formatsAreEarly }
+                earlyAuthor = resultItem?.author?.takeIf { formatsAreEarly }
 
                 if (savedInstanceState?.containsKey("updated") == true){
                     if (!listOf(resultItem?.title, downloadItem.title).contains(title.editText?.text.toString())){
@@ -236,7 +270,9 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                 // YTindir: the folder under the options, with a pencil; a tap picks another folder
                 view.findViewById<TextView>(R.id.folder_line).apply {
                     text = GlassCard.folderLine(downloadItem.downloadPath)
-                    setOnClickListener { saveDir.editText?.performClick() }
+                    setOnClickListener {
+                        UiUtil.pickDownloadFolder(context, downloadItem.downloadPath, { setDownloadPath(it) }) { saveDir.editText?.performClick() }
+                    }
                 }
 
 
@@ -304,6 +340,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                     override fun onFormatClick(formatTuple: FormatTuple) {
                         // a choice of its own: an earlier quick choice is not made again
                         pendingQuickPick = null
+                        formatChosen = true
                         formatTuple.format?.apply {
                             downloadItem.format = this
                         }
@@ -403,6 +440,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                     }
                 }
                 formatViewModel.quickItemVersion.value++
+                readTikTokOriginal()
 
                 formatCard.setOnLongClickListener {
                     UiUtil.showFormatDetails(downloadItem.format, requireActivity())
@@ -474,6 +512,11 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             requireActivity(),
                             ytdlpViewModel,
                             listOf(downloadItem),
+                            metadataClicked = { changed ->
+                                if (parentFragmentManager.findFragmentByTag("metadataSheet") == null) {
+                                    MetadataBottomSheetDialog(listOf(downloadItem), nonSpecific, changed).show(parentFragmentManager, "metadataSheet")
+                                }
+                            },
                             embedSubsClicked = {
                                 downloadItem.videoPreferences.embedSubs = it
                             },
@@ -492,6 +535,12 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             saveThumbnailClicked = {
                                 downloadItem.SaveThumb = it
                                 refreshToggles()
+                            },
+                            sponsorBlockClicked = { changed ->
+                                if (parentFragmentManager.findFragmentByTag("sponsorBlockSheet") == null) {
+                                    val bottomSheet = SponsorBlockBottomSheetDialog(downloadItem, resultItem?.urls ?: "", changed)
+                                    bottomSheet.show(parentFragmentManager, "sponsorBlockSheet")
+                                }
                             },
                             sponsorBlockItemsSet = { values, checkedItems ->
                                 downloadItem.videoPreferences.sponsorBlockFilters.clear()
@@ -514,10 +563,10 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                                     val snack = Snackbar.make(view, context.getString(R.string.please_wait), Snackbar.LENGTH_SHORT)
                                     snack.show()
                                 }else if (downloadItem.duration == "0:00" || downloadItem.duration == "-1"){
-                                    val snack = Snackbar.make(view, context.getString(R.string.cut_unsupported), Snackbar.LENGTH_SHORT)
+                                    val snack = Snackbar.make(view, context.getString(R.string.cut_unsupported), Snackbar.LENGTH_SHORT).setTextMaxLines(10)
                                     snack.show()
                                 }else if (!nonSpecific){
-                                    val snack = Snackbar.make(view, context.getString(R.string.cut_unavailable_please_update_item), Snackbar.LENGTH_SHORT)
+                                    val snack = Snackbar.make(view, context.getString(R.string.cut_unavailable_please_update_item), Snackbar.LENGTH_LONG).setTextMaxLines(10)
                                     snack.setAction(R.string.update){
                                         CoroutineScope(SupervisorJob()).launch(Dispatchers.IO) {
                                             resultItem?.apply {
@@ -567,10 +616,10 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                                     val snack = Snackbar.make(view, context.getString(R.string.please_wait), Snackbar.LENGTH_SHORT)
                                     snack.show()
                                 }else if (downloadItem.duration == "0:00" || downloadItem.duration == "-1"){
-                                    val snack = Snackbar.make(view, context.getString(R.string.crop_unsupported), Snackbar.LENGTH_SHORT)
+                                    val snack = Snackbar.make(view, context.getString(R.string.crop_unsupported), Snackbar.LENGTH_SHORT).setTextMaxLines(10)
                                     snack.show()
                                 }else if (!nonSpecific){
-                                    val snack = Snackbar.make(view, context.getString(R.string.crop_unavailable_please_update_item), Snackbar.LENGTH_SHORT)
+                                    val snack = Snackbar.make(view, context.getString(R.string.crop_unavailable_please_update_item), Snackbar.LENGTH_LONG).setTextMaxLines(10)
                                     snack.setAction(R.string.update){
                                         CoroutineScope(SupervisorJob()).launch(Dispatchers.IO) {
                                             resultItem?.apply {
@@ -744,15 +793,38 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                 )
             }
 
-            downloadItem.downloadPath = result.data?.data.toString()
-            saveDir.editText?.setText(FileUtil.formatPath(result.data?.data.toString()), TextView.BufferType.EDITABLE)
+            setDownloadPath(result.data?.data.toString())
+        }
+    }
 
-            val free = FileUtil.convertFileSize(
-                File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
-            freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
-            if (free == "?") freeSpace.visibility = View.GONE
+    private fun setDownloadPath(path: String) {
+        downloadItem.downloadPath = path
+        saveDir.editText?.setText(FileUtil.formatPath(path), TextView.BufferType.EDITABLE)
+
+        val free = FileUtil.convertFileSize(
+            File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
+        freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
+        if (free == "?") freeSpace.visibility = View.GONE
+        refreshGlass()
+    }
+
+    /**
+     * YTindir: TikTok's original: its quality and size aren't in TikTok's list, they come from the file itself, the
+     * one the download then takes. It can take some seconds to be ready; the card is used as usual meanwhile.
+     */
+    private fun readTikTokOriginal() {
+        if (nonSpecific || originalJob?.isActive == true || SocialMediaUtil.siteOf(downloadItem.url) != SocialMediaUtil.Site.TIKTOK) return
+        val original = downloadItem.allFormats.firstOrNull { SocialMediaUtil.isTikTokOriginal(it.format_id) } ?: return
+        if (original.filesize > 0L) return
+        originalJob = viewLifecycleOwner.lifecycleScope.launch {
+            val url = downloadItem.url
+            val found = withContext(Dispatchers.IO) { runCatching { SocialMediaUtil.getTikTokOriginal(url) }.getOrNull() } ?: return@launch
+            if (downloadItem.url != url) return@launch
+            val formats = SocialMediaUtil.withTikTokOriginal(downloadItem.allFormats, found)
+            val known = formats.firstOrNull { SocialMediaUtil.isTikTokOriginal(it.format_id) } ?: return@launch
+            downloadItem.allFormats = formats.toMutableList()
+            if (SocialMediaUtil.isTikTokOriginal(downloadItem.format.format_id)) downloadItem.format = known
             refreshGlass()
-
         }
     }
 
@@ -771,7 +843,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
         if (!this::downloadItem.isInitialized) return
         val context = context ?: return
         val item = downloadItem
-        val audio = if (item.videoPreferences.removeAudio) listOf()
+        val audio = if (item.videoPreferences.removeAudio || QuickFormats.hasOwnSound(item.format)) listOf()
             else item.allFormats.filter { item.videoPreferences.audioFormatIDs.contains(it.format_id) }
         GlassCard.renderCapsules(view.findViewById(R.id.quality_scroll), view.findViewById(R.id.quality_row), videoCapsules())
         view.findViewById<TextView>(R.id.format_line).text =
@@ -810,32 +882,47 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
      */
     private fun videoCapsules(): List<GlassCard.Capsule> {
         val item = downloadItem
-        val chosenHeight = QuickFormats.qualityHeight(item.format)
+        val chosenHeight = if (SocialMediaUtil.isTikTokOriginal(item.format.format_id)) null else QuickFormats.qualityHeight(item.format)
         val showSize = item.downloadSections.isEmpty()
         val real = if (QuickFormats.hasNoRealFormats(item)) listOf() else item.allFormats.toList()
         val choices = QuickFormats.realVideoChoices(real, lowest = 240)
+        // TikTok's original upload has a capsule of its own, before the qualities ("Original" over "source")
+        val original = real.firstOrNull { SocialMediaUtil.isTikTokOriginal(it.format_id) }?.let { source ->
+            val name = getString(R.string.original_source_quality)
+            val selected = SocialMediaUtil.isTikTokOriginal(item.format.format_id)
+            // its quality and size, once they are known (see readTikTokOriginal)
+            val known = listOfNotNull(QuickFormats.qualityHeight(source)?.let { GlassCard.qualityLabel(it) },
+                if (showSize) GlassCard.sizeLabel(source.filesize) else null).joinToString(" · ")
+            GlassCard.Capsule(name.substringBefore("(").trim(),
+                known.ifBlank { name.substringAfter("(", "").substringBefore(")").trim() }, selected) {
+                if (!selected) formatViewModel.quickPick.value = QuickPick(DownloadType.video, source)
+            }
+        }
         if (choices.isNotEmpty()) {
             val audioIDs = downloadViewModel.getPreferredAudioFormats(real)
             val preferredAudio = real.filter { audioIDs.contains(it.format_id) }
             val chosenAudio = if (item.videoPreferences.removeAudio) listOf()
                 else real.filter { item.videoPreferences.audioFormatIDs.contains(it.format_id) }
             val chosenIsReal = real.any { it.format_id == item.format.format_id }
-            return choices.map { choice ->
+            return listOfNotNull(original) + choices.map { choice ->
                 val height = QuickFormats.qualityHeight(choice) ?: 0
                 val selected = height == chosenHeight
                 // the chosen quality shows the chosen stream (it may be another codec than the capsule's own)
                 val shown = if (selected && chosenIsReal) item.format else choice
-                val audio = if (selected && chosenIsReal) chosenAudio
+                val audio = if (QuickFormats.hasOwnSound(shown)) listOf()
+                    else if (selected && chosenIsReal) chosenAudio
                     else if (item.videoPreferences.removeAudio) listOf() else preferredAudio
                 val size = if (showSize && shown.filesize > 10L) {
                     GlassCard.sizeLabel(shown.filesize + audio.sumOf { it.filesize.coerceAtLeast(0L) })
                 } else null
                 GlassCard.Capsule(GlassCard.qualityLabel(height), size ?: GlassCard.qualityHint(height), selected,
                     fps = GlassCard.fpsOf(shown)) {
-                    if (!selected) formatViewModel.quickPick.value = QuickPick(DownloadType.video, choice, preferredAudio)
+                    if (!selected) formatViewModel.quickPick.value =
+                        QuickPick(DownloadType.video, choice, if (QuickFormats.hasOwnSound(choice)) listOf() else preferredAudio)
                 }
             }
         }
+        if (original != null) return listOf(original)
         val placeholders = if (!nonSpecific && item.url.isYoutubeURL()) QuickFormats.videoFormats(item.container, lowest = 240)
             else genericVideoFormats.filter { QuickFormats.heightOf(it) != null }
         return placeholders.map { format ->
@@ -870,6 +957,8 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                 { prefs().liveFromStart || prefs().waitForVideoMinutes > 0 }),
             GlassCard.Toggle(R.drawable.ic_money, R.string.download_card_sponsor, R.id.sponsorblock_filters,
                 { prefs().sponsorBlockFilters.any { it.isNotBlank() } }),
+            GlassCard.Toggle(R.drawable.ic_label, R.string.download_card_tags, R.id.metadata_chip,
+                { prefs().metadataTags.isNotEmpty() }),
             GlassCard.Toggle(R.drawable.ic_terminal, R.string.download_card_commands, R.id.extra_commands,
                 { downloadItem.extraCommands.isNotBlank() }),
             GlassCard.Toggle(R.drawable.ic_incognito, R.string.download_card_incognito, null,

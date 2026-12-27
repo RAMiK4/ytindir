@@ -208,7 +208,8 @@ class FormatUtil(private var context: Context) {
     /**
      * YTindir: Instagram, X, TikTok, Facebook and VK posts default to their best quality, whatever the
      * resolution cap or codec settings: TikTok's original upload, Instagram's and Facebook's best
-     * dash stream, X's best hls stream, VK's best hls or dash stream. A format id set in the settings still comes first.
+     * dash stream, X's best hls stream, VK's best hls or dash stream. A format id set in the settings still comes first,
+     * and so does a quality setting below 1080p (the default): the highest one at or under it, else the closest above.
      */
     private fun sortSocialVideoFormats(formats: List<Format>, site: SocialMediaUtil.Site): List<Format> {
         val preferredProtocol: (Format) -> Boolean = when (site) {
@@ -226,14 +227,26 @@ class FormatUtil(private var context: Context) {
         // Instagram's and Facebook's dash, VK's hls/dash and TikTok's non watermarked files win over any resolution,
         // X's hls only over the http file of the same resolution
         val protocolFirst = site != SocialMediaUtil.Site.X
-        val plainCodecFirst = site == SocialMediaUtil.Site.INSTAGRAM || site == SocialMediaUtil.Site.FACEBOOK
+        val plainCodecFirst = site == SocialMediaUtil.Site.INSTAGRAM
+        // Facebook: the download card's first capsule: the highest quality it has, in the stream that quality
+        // stands for. Newer videos have only AV1 streams beside "hd" and "sd", files with no size or resolution
+        val cap = Regex("(\\d{3,4})p").find(videoQualityPreference)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it < 1080 }
+        val best = if (cap != null) {
+            val own = if (site in listOf(SocialMediaUtil.Site.TIKTOK, SocialMediaUtil.Site.X, SocialMediaUtil.Site.VK)) {
+                formats.filter(preferredProtocol).ifEmpty { formats }
+            } else formats
+            QuickFormats.choiceUnder(cap, QuickFormats.realVideoChoices(own, lowest = 144))
+        } else if (site == SocialMediaUtil.Site.FACEBOOK) QuickFormats.realVideoChoices(formats, lowest = 144).firstOrNull() else null
         return formats.sortedWith(
             compareByDescending<Format> { videoFormatIDPreference.contains(it.format_id) }
+                .thenByDescending { best != null && it === best }
                 .thenByDescending { SocialMediaUtil.isTikTokOriginal(it.format_id) }
-                // Instagram and Facebook: H.264 / 8-bit VP9 over AV1, HEVC and HDR VP9
+                // Instagram: H.264 / 8-bit VP9 over AV1, HEVC and HDR VP9
                 .thenByDescending { !plainCodecFirst || SocialMediaUtil.isPlainVideoCodec(it.vcodec) }
                 .thenByDescending { protocolFirst && preferredProtocol(it) }
                 .thenByDescending { it.shortSide() }
+                // Facebook videos with no other streams: "hd" over "sd"
+                .thenByDescending { site == SocialMediaUtil.Site.FACEBOOK && it.format_id.startsWith("hd") }
                 .thenByDescending { preferredProtocol(it) }
                 .thenByDescending { it.bitrateValue() }
                 .thenByDescending { it.filesize }
