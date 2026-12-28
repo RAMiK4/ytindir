@@ -60,7 +60,9 @@ class Converters {
     fun stringToVideoPreferences(string: String): VideoPreferences = gson.fromJson(string, VideoPreferences::class.java)
 
     @TypeConverter
-    fun stringToListOfChapters(value: String?) = gson.fromJson(value, Array<ChapterItem>::class.java).toMutableList()
+    // YTindir: a result saved without chapters ("null") is read back as one with none
+    fun stringToListOfChapters(value: String?): MutableList<ChapterItem> =
+        gson.fromJson(value, Array<ChapterItem>::class.java)?.toMutableList() ?: mutableListOf()
 
     @TypeConverter
     fun listOfChaptersToString(list: List<ChapterItem?>?): String {

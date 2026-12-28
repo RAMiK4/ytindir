@@ -194,7 +194,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
      * YTindir: the pasted video in the home screen's results while its card reads the rest; without formats, so
      * a card opened from it later reads them again. yt-dlp's own result takes its place.
      */
-    suspend fun addEarlyResult(early: ResultItem) = resultDao.insertIfEmpty(early.copy(formats = emptyList()))
+    suspend fun addEarlyResult(early: ResultItem) = resultDao.insertIfEmpty(early.copy(formats = emptyList(), chapters = emptyList()))
 
     private suspend fun getYoutubeVideo(inputQuery: String, resetResults: Boolean, addToResults: Boolean) : List<ResultItem>{
         // (YTDLnis: only the playlist part goes, from ?list= or &list=, the rest of the link stays)
