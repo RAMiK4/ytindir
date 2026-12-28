@@ -85,8 +85,8 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
             else -> arrayListOf()
         }
 
-        itemCount.value = items.size
         currentCoroutineContext().ensureActive()
+        itemCount.value = items.size
         resultDao.insertMultiple(items)
     }
 
@@ -189,6 +189,12 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
             if (info.seconds > 0) info.seconds.toStringDuration(java.util.Locale.US) else "",
             "https://i.ytimg.com/vi/${url.getIDFromYoutubeURL()}/hqdefault.jpg", "youtube", "", info.formats, "", null)
     }
+
+    /**
+     * YTindir: the pasted video in the home screen's results while its card reads the rest; without formats, so
+     * a card opened from it later reads them again. yt-dlp's own result takes its place.
+     */
+    suspend fun addEarlyResult(early: ResultItem) = resultDao.insertIfEmpty(early.copy(formats = emptyList()))
 
     private suspend fun getYoutubeVideo(inputQuery: String, resetResults: Boolean, addToResults: Boolean) : List<ResultItem>{
         // (YTDLnis: only the playlist part goes, from ?list= or &list=, the rest of the link stays)

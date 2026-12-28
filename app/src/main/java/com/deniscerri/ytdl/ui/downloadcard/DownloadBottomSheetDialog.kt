@@ -570,7 +570,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // (unless the card is set to open without reading the link)
             if (currentDownloadItem == null && result.url.isYoutubeURL() && !sharedPreferences.getBoolean("quick_download", false) &&
                 (result.formats.isEmpty() || result.formats.any { it.format_note.contains("ytdlnisgeneric") })) {
-                resultViewModel.loadEarlyData(result.url)
+                resultViewModel.loadEarlyData(result.url, addToResults = result.id == 0L && !fromOutside)
             }
             if(result.title.isEmpty() && currentDownloadItem == null && !sharedPreferences.getBoolean("quick_download", false) && type != DownloadType.command){
                 initUpdateData()

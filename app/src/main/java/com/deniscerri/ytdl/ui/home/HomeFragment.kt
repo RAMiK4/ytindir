@@ -68,6 +68,7 @@ import com.deniscerri.ytdl.util.DragSelectTouchListener
 import com.deniscerri.ytdl.util.Extensions.enableFastScroll
 import com.deniscerri.ytdl.util.Extensions.isURL
 import com.deniscerri.ytdl.util.NotificationUtil
+import com.deniscerri.ytdl.util.PastedLink
 import com.deniscerri.ytdl.util.ThemeUtil
 import com.deniscerri.ytdl.core.RuntimeManager
 import com.deniscerri.ytdl.util.UiUtil
@@ -329,9 +330,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         if (inputQueries != null) {
             lifecycleScope.launch(Dispatchers.IO){
-                resultViewModel.deleteAll()
-                resultViewModel.parseQueries(inputQueries!!){}
+                val queries = inputQueries!!
                 inputQueries = null
+                resultViewModel.deleteAll()
+                if (!openInstantCard(queries)) resultViewModel.parseQueries(queries){}
             }
         }
 
@@ -356,7 +358,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         lifecycleScope.launch {
             launch{
                 resultViewModel.uiState.collectLatest { res ->
-                    if (res.errorMessage != null){
+                    if (res.errorMessage != null && !isDownloadCardOpen()){
                         val isSingleQueryAndURL = queryList.size == 1 && Patterns.WEB_URL.matcher(queryList.first()).matches()
 
                         runCatching {
@@ -863,11 +865,33 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 }else{
                     resultViewModel.parseQueries(queryList){}
                 }
-            }else{
+            }else if (!openInstantCard(queryList)) {
                 resultViewModel.parseQueries(queryList){}
             }
         }
     }
+
+    /**
+     * YTindir: one pasted video or post: its card opens at once and fills in while the link is read (a YouTube
+     * video's title and qualities are there in a moment). False when the link has to be read first: a search, a
+     * list, several links, or no card at all (turned off in the settings)
+     */
+    private suspend fun openInstantCard(queries: List<String>): Boolean {
+        val preferences = sharedPreferences ?: return false
+        if (!preferences.getBoolean("download_card", true) || preferences.getBoolean("quick_download", false)) return false
+        val type = DownloadType.valueOf(preferences.getString("preferred_download_type", "video")!!)
+        if (type == DownloadType.command) return false
+        val url = queries.singleOrNull()?.let { PastedLink.forInstantCard(it) } ?: return false
+        resultViewModel.startSingleLink()
+        withContext(Dispatchers.Main) {
+            showSingleDownloadSheet(downloadViewModel.createEmptyResultItem(url), type)
+        }
+        return true
+    }
+
+    /** YTindir: the open card shows its link's errors itself */
+    private fun isDownloadCardOpen() =
+        runCatching { findNavController().currentDestination?.id == R.id.downloadBottomSheetDialog }.getOrDefault(false)
 
     fun scrollToTop() {
         recyclerView!!.scrollToPosition(0)

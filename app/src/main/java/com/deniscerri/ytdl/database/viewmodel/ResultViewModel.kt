@@ -472,14 +472,30 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     }
 
 
-    /** YTindir: the title, qualities and sizes of a YouTube video at once; nothing happens when it can't */
-    fun loadEarlyData(url: String) {
+    /**
+     * YTindir: a link pasted on the home screen opens its card at once and the card reads it: whatever was still
+     * loading into the home results stops, and they are cleared for it
+     */
+    suspend fun startSingleLink() {
+        cancelParsingQueries()
+        homeRecommendationsJob?.cancel()
+        clearFailedQueries()
+        resultsAreFromQueries = true
+        deleteAll().join()
+    }
+
+    /**
+     * YTindir: the title, qualities and sizes of a YouTube video at once; nothing happens when it can't
+     * @param addToResults show the video in the home results too, when they are empty
+     */
+    fun loadEarlyData(url: String, addToResults: Boolean = false) {
         earlyResultDataJob?.cancel(CancellationException())
         earlyResultData.value = null
         earlyResultDataJob = viewModelScope.launch(Dispatchers.IO) {
             val early = repository.getEarlyYoutubeData(url) ?: return@launch
             ensureActive()
             earlyResultData.value = early
+            if (addToResults) repository.addEarlyResult(early)
         }
     }
 

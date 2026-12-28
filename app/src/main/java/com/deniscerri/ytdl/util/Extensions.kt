@@ -745,7 +745,7 @@ object Extensions {
     }
 
     private val youtubeIdRegex = Regex(
-        "(?:youtube\\.com/(?:[^/]+/.+/|(?:v|e(?:mbed)?|(?:shorts)?)/|.*?[?&]v=)|youtu\\.be/)([^\"&?/\\s]{11})"
+        "(?:youtube\\.com/(?:[^/]+/.+/|(?:v|e(?:mbed)?|live|(?:shorts)?)/|.*?[?&]v=)|youtu\\.be/)([^\"&?/\\s]{11})"
     )
 
     fun String.getIDFromYoutubeURL() : String? {

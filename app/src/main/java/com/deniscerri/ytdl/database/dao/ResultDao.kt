@@ -62,6 +62,12 @@ interface ResultDao {
         return insertMultiple(items.filter { getResultByURL(it.url) == null })
     }
 
+    /** YTindir: only while there are no results at all */
+    @Transaction
+    suspend fun insertIfEmpty(item: ResultItem) {
+        if (getCountInt() == 0) insert(item)
+    }
+
     @Query("SELECT * FROM results WHERE id IN (:ids)")
     fun getAllByIDs(ids: List<Long>) : List<ResultItem>
 
