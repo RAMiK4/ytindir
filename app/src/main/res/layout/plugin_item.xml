@@ -66,11 +66,13 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <LinearLayout
+            <!-- YTindir: a label that doesn't fit beside the version goes to the next line instead of being squeezed -->
+            <com.google.android.material.chip.ChipGroup
                 android:layout_width="0dp"
                 android:layout_marginTop="5dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
+                app:chipSpacingHorizontal="0dp"
+                app:chipSpacingVertical="5dp"
                 app:layout_constraintEnd_toStartOf="@+id/download_type"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/title"
@@ -106,6 +108,7 @@
                     android:layout_marginStart="5dp"
                     android:textStyle="bold"
                     app:cornerRadius="10dp"
+                    android:maxLines="1"
                     android:text="@string/installed"
                     tools:visibility="visible"
                     android:visibility="gone"
@@ -128,6 +131,7 @@
                     android:layout_marginStart="5dp"
                     android:textStyle="bold"
                     app:cornerRadius="10dp"
+                    android:maxLines="1"
                     android:text="@string/bundled"
                     tools:visibility="visible"
                     android:visibility="gone"
@@ -135,7 +139,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
-            </LinearLayout>
+            </com.google.android.material.chip.ChipGroup>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/download_type"

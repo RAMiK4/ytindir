@@ -3,6 +3,8 @@ package com.deniscerri.ytdl.core
 import android.content.Context
 import android.os.Build
 import android.os.Environment
+import android.system.Os
+import android.system.OsConstants
 import com.deniscerri.ytdl.App
 import com.deniscerri.ytdl.R
 import com.deniscerri.ytdl.core.models.ExecuteException
@@ -145,7 +147,13 @@ object RuntimeManager {
                         nodeLocation,
                     )
 
-                    val ldPaths = mutableListOf<String>()
+                    locations.forEach { removeSystemLibraryAliases(File(it.ldDir, "usr/lib")) }
+
+                    // YTindir: newer downloaded packages (Python 3.14.10...) keep their libraries as lib*.so next to
+                    // their binary, in the package's own folder. It comes before the folders with the bundled copies.
+                    val ldPaths = locations.filter { it.isDownloaded && it.binDir.exists() }
+                        .map { it.binDir.absolutePath }.toMutableList()
+                    // older packages and the bundled ones carry them in the zip, unpacked to usr/lib
                     locations.forEach {
                         val usrLib = File(it.ldDir, "usr/lib")
                         if (usrLib.exists()) {
@@ -161,11 +169,7 @@ object RuntimeManager {
                     binPaths.add(System.getenv("PATH") ?: "/system/bin")
                     PATH = binPaths.distinct().joinToString(":")
 
-                    val pythonCertFile = if (pythonLocation.isDownloaded) {
-                        File(pythonLocation.ldDir.parentFile, "usr/etc/tls/cert.pem")
-                    } else {
-                        File(pythonLocation.ldDir.absolutePath + "/usr/etc/tls/cert.pem")
-                    }
+                    val pythonCertFile = File(pythonLocation.ldDir, "usr/etc/tls/cert.pem")
                     // YTindir: Python's bundled CA list can be missing or out of date, and it never has the
                     // certificates Android itself trusts (newer roots, ones the user or their network installed).
                     // Without them yt-dlp fails with CERTIFICATE_VERIFY_FAILED, so hand it both lists together.
@@ -216,6 +220,24 @@ object RuntimeManager {
                     initInProgress = false
                     initLatch.countDown()
                     updateLatch.countDown()
+                }
+            }
+        }
+    }
+
+    /**
+     * YTindir: packages have links such as liblzma.so -> liblzma.so.5 beside their libraries. Their own programs
+     * ask for the full name (liblzma.so.5), but Android's libraries ask for liblzma.so and then got the package's
+     * copy instead of the system's: Deno 2.9.8 didn't start ("cannot locate symbol Xzs_Construct referenced by
+     * libunwindstack.so"). Only links whose name the system has too are removed, never a library itself.
+     */
+    private fun removeSystemLibraryAliases(libDir: File) {
+        val systemLibDir = File(if (android.os.Process.is64Bit()) "/system/lib64" else "/system/lib")
+        libDir.listFiles()?.forEach { file ->
+            if (!file.name.endsWith(".so")) return@forEach
+            runCatching {
+                if (OsConstants.S_ISLNK(Os.lstat(file.absolutePath).st_mode) && File(systemLibDir, file.name).exists()) {
+                    file.delete()
                 }
             }
         }

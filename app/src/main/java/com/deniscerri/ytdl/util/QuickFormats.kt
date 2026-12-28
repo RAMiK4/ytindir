@@ -309,16 +309,16 @@ object QuickFormats {
     private val MEDIUM_NOTE = Regex("[,\\s]*\\bmedium\\b", RegexOption.IGNORE_CASE)
 
     /**
-     * The "All formats" list without the poor ones: low quality audio, videos below 240p, and the sound
+     * The "All formats" list without the poor ones: low quality audio, videos below [lowest], and the sound
      * streams that only YouTube's HLS has (MP4 with no codec or size known, one for every language), as
      * long as the link has better ones (a link with nothing else keeps them).
      */
-    fun withoutLowQualities(formats: List<Format>): List<Format> {
+    fun withoutLowQualities(formats: List<Format>, lowest: Int = 240): List<Format> {
         // low quality, and YouTube's DRC copies (the same audio with its loudness evened out)
         val lowAudio: (Format) -> Boolean = { it.isAudio() && (LOW_AUDIO_NOTE.containsMatchIn(it.format_note) || isDrc(it)) }
-        val lowVideo: (Format) -> Boolean = { f -> f.isVideo() && (heightOf(f)?.let { it < 240 } ?: false) }
+        val lowVideo: (Format) -> Boolean = { f -> f.isVideo() && (heightOf(f)?.let { it < lowest } ?: false) }
         val keepLowAudio = formats.none { it.isAudio() && !lowAudio(it) }
-        val keepLowVideo = formats.none { it.isVideo() && (heightOf(it)?.let { h -> h >= 240 } ?: false) }
+        val keepLowVideo = formats.none { it.isVideo() && (heightOf(it)?.let { h -> h >= lowest } ?: false) }
         val realAudio = formats.any { (it.acodec.startsWith("opus") || it.acodec.startsWith("mp4a")) && !it.isVideo() }
         return formats.filter { f ->
             !(lowAudio(f) && !keepLowAudio) && !(lowVideo(f) && !keepLowVideo) && !(realAudio && isHlsAudio(f))
