@@ -146,6 +146,7 @@ class ConfigureDownloadBottomSheetDialog(private val _item: DownloadItem? = null
         viewPager2.isSaveFromParentEnabled = false
 
         view.post {
+            PillTabs.apply(tabLayout, 280)
             when(currentDownloadItem.type) {
                 DownloadType.audio -> {
                     tabLayout.selectTab(tabLayout.getTabAt(0))

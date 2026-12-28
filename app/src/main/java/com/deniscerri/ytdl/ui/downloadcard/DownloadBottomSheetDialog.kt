@@ -358,9 +358,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 tabLayout.getTabAt(2)?.setText(R.string.image)
             } else if (Patterns.WEB_URL.matcher(result.url).matches()) {
                 (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(2)?.visibility = View.GONE
-                // two tabs: a narrower pill
-                tabLayout.layoutParams = tabLayout.layoutParams.apply { width = (220 * resources.displayMetrics.density).toInt() }
             }
+            // (two tabs: a narrower pill)
+            val twoTabs = !imageTabAvailable && Patterns.WEB_URL.matcher(result.url).matches()
+            PillTabs.apply(tabLayout, if (twoTabs) 220 else 280)
 
             //check if the item is coming from a text file
             val isCommandOnly = (type == DownloadType.command && !Patterns.WEB_URL.matcher(result.url).matches())
