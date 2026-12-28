@@ -152,33 +152,68 @@ object FileNameCleaner {
             }
         return result
     }
+
+    // the name of one of several cuts while it downloads: "cut2 Title", and "cut1 Title [merged]" for all in one
+    private val cutPrefix = Regex("""^cut(\d+)[ _]+""")
+    private const val MERGED_SUFFIX = " [merged]"
+
     /**
-     * Cut or cropped downloads get a number: "Title" becomes "Title_1", or "Title_2" when the
-     * destination already has a "Title_1", even when it has no plain "Title". The files next to
-     * a video that share its name (thumbnail, subtitles) get the same number.
-     * [existingNames] are the file names already in the destination.
+     * The output template for a download with several cuts. yt-dlp needs a name of its own for each of them;
+     * at the end [numberFolder] gives them the numbers they are saved with. The mark goes first, where
+     * "--trim-filenames" doesn't cut it off, but after the folders of the template.
      */
-    fun numberFolder(dir: File, existingNames: Collection<String>) {
-        val taken = existingNames.map { it.substringBeforeLast('.') }.toMutableSet()
-        val files = dir.walkTopDown().filter { it.isFile }.toList()
-        // shortest names first: "Title" is numbered before (and together with) "Title.en"
-        val stems = files.map { it.nameWithoutExtension }.distinct().sortedBy { it.length }
-        val numbered = mutableListOf<String>()
-        for (stem in stems) {
-            if (numbered.any { stem.startsWith("$it.") }) continue
-            var n = 1
-            while ("${stem}_$n" in taken) n++
-            val newStem = "${stem}_$n"
-            taken.add(newStem)
-            numbered.add(stem)
-            files.filter { it.name.startsWith("$stem.") }.forEach {
-                runCatching { it.renameTo(File(it.parentFile, newStem + it.name.removePrefix(stem))) }
+    fun cutTemplate(template: String): String {
+        // not a "/" inside of a field, like %(upload_date>%Y/%m)s
+        var depth = 0
+        var nameStart = 0
+        template.forEachIndexed { i, c ->
+            when (c) {
+                '(' -> depth++
+                ')' -> if (depth > 0) depth--
+                '/' -> if (depth == 0) nameStart = i + 1
+            }
+        }
+        val name = template.substring(nameStart).ifBlank { "%(title)s" }
+        return template.substring(0, nameStart) + "cut%(autonumber)d " + name
+    }
+
+    private fun withoutCutMark(stem: String) = stem.replace(cutPrefix, "").removeSuffix(MERGED_SUFFIX)
+
+    private fun firstFreeName(name: String, separator: String, taken: Set<String>): String {
+        var n = 1
+        while ("$name$separator$n" in taken) n++
+        return "$name$separator$n"
+    }
+
+    /**
+     * Cut or cropped downloads get a number: "Title" becomes "Title 1", or "Title 2" when the
+     * destination already has a "Title 1", even when it has no plain "Title". The files next to
+     * a video that share its name (thumbnail, subtitles) get the same number.
+     * [severalCuts]: the files are named by [cutTemplate], and are numbered in the order of the cuts.
+     * [existingNames] gives the file names already in a folder of the destination ("" is the destination itself).
+     */
+    fun numberFolder(dir: File, severalCuts: Boolean, separator: String = " ", existingNames: (folder: String) -> Collection<String>) {
+        dir.walkTopDown().filter { it.isFile }.groupBy { it.parentFile!! }.forEach { (folder, files) ->
+            val taken = existingNames(folder.relativeTo(dir).path).map { it.substringBeforeLast('.') }.toMutableSet()
+            // shortest names first: "Title" is numbered before (and together with) "Title.en"
+            val stems = files.map { it.nameWithoutExtension }.distinct().sortedWith(
+                compareBy({ if (severalCuts) cutPrefix.find(it)?.groupValues?.get(1)?.toIntOrNull() ?: 0 else 0 }, { it.length })
+            )
+            val numbered = mutableListOf<String>()
+            for (stem in stems) {
+                if (numbered.any { stem.startsWith("$it.") }) continue
+                val newStem = firstFreeName(if (severalCuts) withoutCutMark(stem) else stem, separator, taken)
+                taken.add(newStem)
+                numbered.add(stem)
+                files.filter { it.name.startsWith("$stem.") }.forEach {
+                    runCatching { it.renameTo(File(folder, newStem + it.name.removePrefix(stem))) }
+                }
             }
         }
     }
 
     /** [numberFolder] for a file already saved in its destination; returns its new path. */
-    fun numberDownloadedFile(path: String): String {
+    fun numberDownloadedFile(path: String, severalCuts: Boolean, separator: String = " "): String {
         val file = File(path)
         val dir = file.parentFile ?: return path
         if (!file.exists()) return path
@@ -187,9 +222,7 @@ object FileNameCleaner {
             .filterNot { it.startsWith("$stem.") }
             .map { it.substringBeforeLast('.') }
             .toSet()
-        var n = 1
-        while ("${stem}_$n" in taken) n++
-        val newStem = "${stem}_$n"
+        val newStem = firstFreeName(if (severalCuts) withoutCutMark(stem) else stem, separator, taken)
 
         var result = path
         dir.listFiles()

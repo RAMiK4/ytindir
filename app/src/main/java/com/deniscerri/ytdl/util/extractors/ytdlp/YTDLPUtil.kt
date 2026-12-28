@@ -1582,7 +1582,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 }
 
                 if (sections.size > 1){
-                    filenameTemplate = "%(autonumber)d. $filenameTemplate [%(section_start>%H∶%M∶%S)s]"
+                    filenameTemplate = FileNameCleaner.cutTemplate(filenameTemplate)
                     if (downloadItem.mergeCuts) {
                         request.addOption("--use-postprocessor", "SectionMerge:when=before_dl;count=${sections.size}")
                     }

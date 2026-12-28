@@ -529,21 +529,25 @@ class DownloadWorker(
                                     }
                                 }
 
-                                // YTindir: cut or cropped downloads are saved as "Title_1", "Title_2"...
+                                // YTindir: cut or cropped downloads are saved as "Title 1", "Title 2"...
                                 val isCutOrCropped = downloadItem.type != DownloadType.command && (
                                     downloadItem.downloadSections.isNotBlank() ||
                                         (downloadItem.type == DownloadType.video && downloadItem.videoPreferences.cropValues.isNotBlank()))
                                 if (isCutOrCropped) {
+                                    val severalCuts = CutProgress.count(downloadItem.downloadSections) > 1
+                                    val separator = if (sharedPreferences.getBoolean("restrict_filenames", false)) "_" else " "
                                     runCatching {
                                         if (writeDirectly) {
-                                            finalPaths = finalPaths.map { p -> FileNameCleaner.numberDownloadedFile(p) }.toMutableList()
+                                            finalPaths = finalPaths.map { p -> FileNameCleaner.numberDownloadedFile(p, severalCuts, separator) }.toMutableList()
                                         } else {
-                                            val existingNames = runCatching {
-                                                File(FileUtil.formatPath(downloadLocation)).list()?.toList()
-                                                    ?: DocumentFile.fromTreeUri(context, downloadLocation.toUri())
-                                                        ?.listFiles()?.mapNotNull { f -> f.name }
-                                            }.getOrNull().orEmpty()
-                                            FileNameCleaner.numberFolder(tempFileDir.absoluteFile, existingNames)
+                                            FileNameCleaner.numberFolder(tempFileDir.absoluteFile, severalCuts, separator) { folder ->
+                                                runCatching {
+                                                    File(FileUtil.formatPath(downloadLocation), folder).list()?.toList()
+                                                        ?: folder.split("/").filter { f -> f.isNotEmpty() }
+                                                            .fold(DocumentFile.fromTreeUri(context, downloadLocation.toUri())) { d, f -> d?.findFile(f) }
+                                                            ?.listFiles()?.mapNotNull { f -> f.name }
+                                                }.getOrNull().orEmpty()
+                                            }
                                         }
                                     }
                                 }
