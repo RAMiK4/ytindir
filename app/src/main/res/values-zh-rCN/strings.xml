@@ -791,6 +791,7 @@
     <string name="use_current_position">使用当前位置</string>
     <string name="invalid_time">时间无效</string>
     <string name="cut_preparing">正在准备剪切…</string>
+    <string name="cut_number">片段 %1$d/%2$d</string>
     <string name="nav_minimal">极简导航栏</string>
     <string name="nav_minimal_summary">仅显示图标，导航栏更小</string>
     <string name="update_status_up_to_date">已是最新</string>

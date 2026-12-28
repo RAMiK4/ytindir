@@ -804,6 +804,7 @@
     <string name="use_current_position">استخدام الموضع الحالي</string>
     <string name="invalid_time">وقت غير صالح</string>
     <string name="cut_preparing">جارٍ تجهيز القص…</string>
+    <string name="cut_number">المقطع %1$d/%2$d</string>
     <string name="toggle_all">تبديل الكل</string>
     <string name="merge_cuts">دمج المقاطع في ملف واحد</string>
     <string name="crop_unavailable_please_update_item">حدّث بيانات العنصر لاستخدام الاقتصاص</string>

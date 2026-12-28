@@ -40,7 +40,6 @@ import com.deniscerri.ytdl.util.AlarmScheduler
 import com.deniscerri.ytdl.util.Extensions.fixYtdlpPath
 import com.deniscerri.ytdl.util.Extensions.getMediaDuration
 import com.deniscerri.ytdl.util.Extensions.toStringDuration
-import com.deniscerri.ytdl.util.Extensions.tryConvertToTimestamp
 import com.deniscerri.ytdl.util.FileNameCleaner
 import com.deniscerri.ytdl.util.FileUtil
 import com.deniscerri.ytdl.util.NotificationUtil
@@ -174,8 +173,12 @@ class DownloadWorker(
                 priorityItemIDs.retainAll { id -> items.any { it.id == id } }
             }
 
-            if (priorityItemIDs.isEmpty() && !continueAfterPriorityIds) {
-                WorkManager.Companion.getInstance(context).cancelWorkById(this@DownloadWorker.id)
+            // YTindir: one resumed download only holds back the rest of the queue outside of the scheduled hours
+            val stopAfterPriorityIds = !continueAfterPriorityIds && useScheduler && !alarmScheduler.isDuringTheScheduledTime()
+            if (priorityItemIDs.isEmpty() && stopAfterPriorityIds) {
+                // not while it runs: that stopped this worker right after the resumed download had started, and its
+                // file was never moved to its folder
+                if (running.isEmpty()) WorkManager.Companion.getInstance(context).cancelWorkById(this@DownloadWorker.id)
                 return@collectLatest
             }
 
@@ -230,7 +233,10 @@ class DownloadWorker(
                         val usesTikTokOriginal = SocialMediaUtil.isTikTokOriginal(formatId) || (
                             SocialMediaUtil.siteOf(downloadItem.url) == SocialMediaUtil.Site.TIKTOK &&
                                 (formatId == "best" || (genericHeight ?: 0) >= 1080))
-                        val sectionMs = sectionLengthMs(downloadItem.downloadSections)
+                        val cutProgress = CutProgress(
+                            CutProgress.count(downloadItem.downloadSections),
+                            context.getString(R.string.cut_preparing)
+                        ) { number, total -> context.getString(R.string.cut_number, number, total) }
                         val tiktokSource = if (downloadItem.type == DownloadType.video && usesTikTokOriginal) {
                             WorkerEventBus.post(
                                 WorkerProgress(0, "Getting the original video", downloadItem.id, downloadItem.logID)
@@ -335,22 +341,19 @@ class DownloadWorker(
                         runCatching {
                             RuntimeManager.getInstance().destroyProcessById(downloadItem.id.toString())
                             val onOutput: (Float, Long, String) -> Unit = { progress, _, line ->
-                                WorkerEventBus.post(
-                                    WorkerProgress(
-                                        progress.toInt(),
-                                        line,
-                                        downloadItem.id,
-                                        downloadItem.logID
+                                cutProgress.read(line, progress.toInt())?.let { update ->
+                                    WorkerEventBus.post(
+                                        WorkerProgress(
+                                            update.progress,
+                                            update.text,
+                                            downloadItem.id,
+                                            downloadItem.logID
+                                        )
                                     )
-                                )
-                                val title: String = downloadItem.title.ifEmpty { downloadItem.url }
-                                // YTindir: ffmpeg's "frame=0 ... time=N/A" lines say nothing; its other
-                                // lines are shown as "00:01:23 · 5.2MiB · 1.5x"
-                                val stats = ffmpegStats(line, sectionMs)
-                                if (stats?.first?.isEmpty() != true) {
                                     notificationUtil.updateDownloadNotification(
                                         downloadItem.id.toInt(),
-                                        stats?.first ?: line, stats?.second ?: progress.toInt(), 0, title,
+                                        update.text, update.progress, 0,
+                                        downloadItem.title.ifEmpty { downloadItem.url },
                                         NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID
                                     )
                                 }
@@ -948,41 +951,4 @@ class DownloadWorker(
         val downloadItemID: Long,
         val logItemID: Long?
     )
-
-
-    private val ffmpegStatsRegex = Regex("""size=\s*(\S+).*?time=\s*(\S+).*?speed=\s*(\S+)""")
-
-    /**
-     * ffmpeg's stats as "00:01:23 · 5.2MiB · 1.5x" and how far it is (0-99) through [sectionMs],
-     * the length of the part being cut; "" for its "time=N/A" lines; null when [line] isn't one.
-     * ffmpeg rewrites its stats line with "\r", so one line can hold many updates: the last counts.
-     */
-    private fun ffmpegStats(line: String, sectionMs: Long): Pair<String, Int?>? {
-        val m = ffmpegStatsRegex.findAll(line).lastOrNull() ?: return null
-        if (!line.contains("frame=") && !line.trimStart().startsWith("size=")) return null
-        val (size, time, speed) = m.destructured
-        if (time.startsWith("N/A") || time.startsWith("-")) return "" to null
-        val progress = time.tryConvertToTimestamp()?.takeIf { sectionMs > 0 }?.let {
-            (it * 100 / sectionMs).toInt().coerceIn(1, 99)
-        }
-        // nothing written yet: ffmpeg is still reading its way to the start of the cut
-        if (time.tryConvertToTimestamp() == 0L && size.trimStart('0').firstOrNull()?.isDigit() != true) {
-            return context.getString(R.string.cut_preparing) to progress
-        }
-        val text = listOf(time.substringBefore('.'), size, speed)
-            .filter { it.isNotBlank() && !it.startsWith("N/A") }
-            .joinToString(" · ")
-        return text to progress
-    }
-
-    // the length of a single "1:10-2:30" cut, 0 when there are several or they are chapters
-    private fun sectionLengthMs(sections: String): Long {
-        val list = sections.split(";").filter { it.isNotBlank() }
-        if (list.size != 1) return 0
-        val parts = list[0].trim().split("-")
-        if (parts.size != 2) return 0
-        val start = parts[0].trim().tryConvertToTimestamp() ?: return 0
-        val end = parts[1].trim().tryConvertToTimestamp() ?: return 0
-        return (end - start).coerceAtLeast(0)
-    }
 }

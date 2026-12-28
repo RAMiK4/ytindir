@@ -84,6 +84,7 @@ import com.deniscerri.ytdl.util.Extensions.getMediaDuration
 import com.deniscerri.ytdl.util.Extensions.hasPermission
 import com.deniscerri.ytdl.util.Extensions.scheduleSummary
 import com.deniscerri.ytdl.util.Extensions.toStringDuration
+import com.deniscerri.ytdl.work.CutProgress
 import com.google.android.material.badge.BadgeDrawable
 import com.google.android.material.badge.BadgeUtils
 import com.google.android.material.badge.ExperimentalBadgeUtils
@@ -1833,7 +1834,7 @@ object UiUtil {
             if(duration.isNotEmpty() && duration != "-1" && duration != "0:00"){
                 val downloadItem = items[0]
                 cut.alpha = 1f
-                if (downloadItem.downloadSections.isNotBlank()) cut.createBadge(context, downloadItem.downloadSections.count())
+                if (downloadItem.downloadSections.isNotBlank()) cut.createBadge(context, CutProgress.count(downloadItem.downloadSections))
                 val cutVideoListener = object : VideoCutListener {
 
                     override fun onMergeCuts(merge: Boolean) {
@@ -2174,7 +2175,7 @@ object UiUtil {
             if (duration.isNotEmpty() && duration != "-1" && duration != "0:00"){
                 cut.alpha = 1f
                 if (downloadItem.downloadSections.isNotBlank()) {
-                    cut.createBadge(context, downloadItem.downloadSections.count())
+                    cut.createBadge(context, CutProgress.count(downloadItem.downloadSections))
                 }
                 val cutVideoListener = object : VideoCutListener {
 

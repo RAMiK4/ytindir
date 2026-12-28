@@ -11,6 +11,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.isVisible
@@ -25,6 +26,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,6 +50,7 @@ class ActiveQueuedDownloadsFragment : Fragment() {
     // -1 until the first value arrives. Placing the sheet before everything is known is what made it jump around
     private var activeCount = -1
     private var queueCount = -1
+    private var queuePending = false
     private var cardHeight = 0
     private var placed = false
     private var fabWanted = false
@@ -90,6 +93,7 @@ class ActiveQueuedDownloadsFragment : Fragment() {
         // A leftover placed = true skipped the fade in and left the new sheet invisible
         activeCount = -1
         queueCount = -1
+        queuePending = false
         cardHeight = 0
         placed = false
         fabWanted = false
@@ -182,6 +186,14 @@ class ActiveQueuedDownloadsFragment : Fragment() {
 
         lifecycleScope.launch {
             downloadViewModel.queuedDownloadsCount.collectLatest {
+                // YTindir: a resumed download is in the queue only until the worker takes it, so the sheet
+                // slid in and right out again
+                queuePending = queueCount == 0 && it > 0
+                if (queuePending) {
+                    applyPauseResumeState()
+                    delay(RESUME_HOLD_MS)
+                    queuePending = false
+                }
                 queueCount = it
                 reorderButton.isVisible = it > 1 && searchText.text.isNullOrBlank()
                 queuedContainer.isVisible = it > 0
@@ -215,7 +227,9 @@ class ActiveQueuedDownloadsFragment : Fragment() {
             val resume = pausedAllState == DownloadViewModel.PausedAllDownloadsState.RESUME
             val label = if (resume) R.string.resume_all else R.string.pause_all
             val icon = if (resume) R.drawable.exomedia_ic_play_arrow_white else R.drawable.exomedia_ic_pause_white
-            pauseResumeButton.setText(label)
+            // only the icon: with the text beside it there was no room for the title in most languages
+            pauseResumeButton.contentDescription = getString(label)
+            TooltipCompat.setTooltipText(pauseResumeButton, getString(label))
             pauseResumeButton.setIconResource(icon)
             emptyQueueFab.setText(label)
             emptyQueueFab.setIconResource(icon)
@@ -227,7 +241,7 @@ class ActiveQueuedDownloadsFragment : Fragment() {
 
         val wanted = actionable || processing
         pauseResumeButton.isVisible = wanted && queueCount > 0
-        fabWanted = wanted && queueCount == 0
+        fabWanted = wanted && queueCount == 0 && !queuePending
         if (fabWanted) emptyQueueFab.show() else emptyQueueFab.hide()
     }
 
@@ -346,5 +360,8 @@ class ActiveQueuedDownloadsFragment : Fragment() {
 
         /** How long to wait for the lists to load before placing the sheet with whatever is known */
         private const val SETTLE_MS = 400L
+
+        /** How long a resumed download may take to go from the queue to the running cards */
+        const val RESUME_HOLD_MS = 2000L
     }
 }

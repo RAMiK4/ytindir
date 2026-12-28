@@ -84,13 +84,11 @@
 
                 <Button
                     android:id="@+id/sheet_pause_resume"
-                    style="@style/Widget.Material3.Button.ElevatedButton.Icon"
+                    style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:elevation="0dp"
                     android:outlineProvider="none"
-                    android:stateListAnimator="@null"
-                    android:text="@string/pause_all"
+                    android:contentDescription="@string/pause_all"
                     app:icon="@drawable/ic_lyrics_pause" />
 
             </LinearLayout>

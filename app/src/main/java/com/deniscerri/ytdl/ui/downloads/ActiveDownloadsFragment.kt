@@ -32,7 +32,9 @@ import com.deniscerri.ytdl.util.WorkerEventBus
 import com.google.android.material.badge.ExperimentalBadgeUtils
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -88,6 +90,10 @@ class ActiveDownloadsFragment : Fragment(), ActiveDownloadAdapter.OnItemClickLis
 
         lifecycleScope.launch {
             downloadViewModel.activePausedDownloads.collectLatest {
+                // YTindir: the card stays while its resumed download is on its way through the queue
+                if (it.isEmpty() && activeDownloads.itemCount > 0 && downloadViewModel.queuedDownloadsCount.first() > 0) {
+                    delay(ActiveQueuedDownloadsFragment.RESUME_HOLD_MS)
+                }
                 noResults.isVisible = it.isEmpty()
                 activeDownloads.submitList(it)
                 activeRecyclerView.scrollTo(0,0)

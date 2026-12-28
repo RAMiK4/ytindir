@@ -784,6 +784,7 @@
     <string name="use_current_position">현재 위치 사용</string>
     <string name="invalid_time">잘못된 시간</string>
     <string name="cut_preparing">자르기 준비 중…</string>
+    <string name="cut_number">자르기 %1$d/%2$d</string>
     <string name="crop_unavailable_please_update_item">화면 자르기를 사용하려면 항목 데이터를 업데이트하세요</string>
     <string name="nav_minimal">최소 탐색 바</string>
     <string name="nav_minimal_summary">아이콘만 있는 더 작은 바</string>

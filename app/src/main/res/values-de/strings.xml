@@ -696,6 +696,7 @@
     <string name="use_current_position">Aktuelle Position verwenden</string>
     <string name="invalid_time">Ungültige Zeit</string>
     <string name="cut_preparing">Schnitt wird vorbereitet…</string>
+    <string name="cut_number">Schnitt %1$d/%2$d</string>
     <string name="toggle_all">Alle umschalten</string>
     <string name="merge_cuts">Schnitte zu einer Datei zusammenfügen</string>
     <string name="crop_unavailable_please_update_item">Aktualisiere die Daten des Elements, um es zuzuschneiden</string>

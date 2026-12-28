@@ -731,6 +731,7 @@
     <string name="use_current_position">Usar a posição atual</string>
     <string name="invalid_time">Tempo inválido</string>
     <string name="cut_preparing">Preparando o corte…</string>
+    <string name="cut_number">Corte %1$d/%2$d</string>
     <string name="merge_cuts">Juntar os cortes em um arquivo</string>
     <string name="crop_unavailable_please_update_item">Atualize os dados do item para usar o recorte</string>
     <string name="nav_minimal">Barra de navegação mínima</string>

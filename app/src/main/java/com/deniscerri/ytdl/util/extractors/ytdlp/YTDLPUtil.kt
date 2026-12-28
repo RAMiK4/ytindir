@@ -1574,6 +1574,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
                 if (sections.isNotEmpty()) {
                     request.addOption("--use-postprocessor", "SectionOffset:when=before_dl")
+                    // announces each cut and reads YouTube's files in parts, which it doesn't slow down
+                    request.addOption("--use-postprocessor", "SectionDownload:when=before_dl")
                     if (sharedPreferences.getBoolean("force_keyframes", false) && !request.toString().contains("--force-keyframes-at-cuts")){
                         request.addOption("--force-keyframes-at-cuts")
                     }

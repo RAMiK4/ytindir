@@ -783,6 +783,7 @@
     <string name="use_current_position">Utiliser la position actuelle</string>
     <string name="invalid_time">Durée invalide</string>
     <string name="cut_preparing">Préparation de la coupe…</string>
+    <string name="cut_number">Coupe %1$d/%2$d</string>
     <string name="toggle_all">Tout basculer</string>
     <string name="merge_cuts">Fusionner les coupes en un seul fichier</string>
     <string name="crop_unavailable_please_update_item">Mettez à jour les données de l\'élément pour utiliser le recadrage</string>
